@@ -67,7 +67,7 @@ const openPacts=()=>db.pacts.map((p,i)=>[p,i]).filter(([p])=>!p.res).sort((a,b)=
 function home(){
  const d=new Date(),i=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%13,c=CHAPTERS[i],n=next(),k=count(),op=openPacts(),ad=advice(),sty=db.track==='biz'?style(db.choice):null;
  main.innerHTML=`<div class="cover">${LANDSCAPE}<div class="tabbar">${tabs()}</div><div class="in"><div class="copy"><h1><span class="t1">孫子兵法</span><span class="t2">領導教戰守則</span></h1>
- <p class="intro">${T().intro}</p><p class="how">${T().how}</p>
+ <p class="intro">${T().intro}</p><p class="how">${T().how}每篇大約五分鐘。</p>
  <div class="row">${n<0?'<a class="btn gold" href="#end">看結局</a>':`<a class="btn gold" href="${hashOf(db.track,n)}">${k?`繼續：${CHAPTERS[n].n}篇`:'翻開第一篇'}</a>`}<a class="btn alt" href="#cases">看真實案例</a>${k?`<span class="got">已讀 ${k}／13 篇</span>`:''}</div></div>${camp(T().seal)}</div></div>
  ${db.moved?'<div class="read" id="mv"><b>情境改寫了</b><p>商業領導和教育領導換成新的情境，這兩個領域的作答會重新開始。你的筆記、約定和其他紀錄都還在。</p></div>':''}<div class="shelf"><ol class="slips">${CHAPTERS.map((c,i)=>{const r=readIn(db.track,i);return `<li><a href="${hashOf(db.track,i)}" class="${r?'done':''}" aria-label="第${NUM[i]}篇 ${c.n}：${c.theme}${r?'，已讀':''}"><span>${c.n}</span>${r?'<i>✓</i>':''}</a></li>`}).join('')}</ol></div>
  ${k?`<section><h2>目前的局面</h2>${teamView()}${sty?`<p class="lead">你常用的做法：${sty.n}。<a href="#log">看說明</a></p>`:''}</section>`:''}
@@ -76,7 +76,7 @@ function home(){
  ${ad.length?`<section><h2>接下來適合你的</h2><ul class="list">${ad.map(x=>`<li><p>${x.why}</p>${refs([x.c])}</li>`).join('')}</ul></section>`:''}
  ${askBox()}
  <section class="today"><h2>今天的守則</h2><p class="say">${lesson(db.track,i).rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p></section>
- <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#cases">${icon('idea')}真實案例</a><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
+ <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#virtues">${icon('idea')}五德自評</a><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
  if(db.moved){delete db.moved;save()}bindTabs();bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
 
 /* 溫習：隔一天、三天、七天、二十一天、六十天再問一次 */
@@ -123,7 +123,7 @@ function chapter(k,i){
  <section><h2>${t.mine}</h2><label for="note" data-say>${l.ask}</label><textarea id="note" placeholder="寫幾個字就好">${esc(db.notes[nk])}</textarea><p class="saved" id="st"></p></section>
  <section><h2>帶一件事回去做</h2><div id="pact"></div></section>
  <section class="cross"><h2>同一句兵法，換個領域看</h2><div class="refs">${KEYS.filter(x=>x!==k).map(x=>`<a href="${hashOf(x,i)}">${TRACKS[x].n}：${lesson(x,i).rule}</a>`).join('')}</div></section>
- <div class="pager">${i?`<a href="${hashOf(k,i-1)}">上一篇：${CHAPTERS[i-1].n}</a>`:'<a href="#home">回到目錄</a>'}${i<12?`<a href="${hashOf(k,i+1)}">下一篇：${CHAPTERS[i+1].n}</a>`:'<a href="#end">看結局</a>'}</div></div>`;
+ <div class="pager">${i?`<a href="${hashOf(k,i-1)}">上一篇：${CHAPTERS[i-1].n}</a>`:'<a href="#home">回到目錄</a>'}${i<12?`<a class="btn" href="${hashOf(k,i+1)}">下一篇：${CHAPTERS[i+1].n}</a>`:'<a class="btn" href="#end">看結局</a>'}</div></div>`;
  const reveal=()=>{$('#rest').hidden=false;$('#sk')?.remove();db.review[i]=db.review[i]||{n:0,due:Date.now()+DAY}};
  STAGE[k](i,st,reveal);
  if($('#sk'))$('#sk').onclick=()=>{peek=k+i;$('#rest').hidden=false;$('#sk').remove();const h=$('#rest h2');h.tabIndex=-1;h.focus()};
@@ -225,7 +225,7 @@ function vresult(s,ok){const lo=Math.min(...s),all=s.every(x=>x===lo),idx=all?[]
 const RES=['比預期好','和預期差不多','下次改做法'];
 function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i])=>db.notes[noteKey(k,i)]),any=db.pacts.length||total()||db.cards.length||db.virtues.length||n.length;
  main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀篇數：${KEYS.map(k=>`${TRACKS[k].n} ${count(k)}`).join('、')}。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
- ${any?'':'<p style="margin-top:22px">還沒有紀錄。翻開第一篇，做第一個選擇。</p><div class="row"><a class="btn" href="#c1">翻開第一篇</a></div>'}
+ ${any?'':`<p style="margin-top:22px">還沒有紀錄。翻開第一篇，做第一個選擇。</p><div class="row"><a class="btn" href="${hashOf(db.track,0)}">翻開第一篇</a></div>`}
  ${style(db.choice)?styleView(style(db.choice)):''}
  ${db.pacts.length?`<section><h2>約定</h2><p class="lead">做到了 ${db.pacts.filter(p=>p.res==='做到了').length} 件。</p><ul class="list">${db.pacts.map((p,i)=>p.res?`<li><p class="src">${TRACKS[p.k].n}，${CHAPTERS[p.c].n}篇，${day(p.end)}</p><p>${lesson(p.k,p.c).acts[p.a]}</p><p><b>${esc(p.res)}</b></p></li>`:pactItem(p,i)).join('')}</ul></section>`:''}
  ${db.cards.length?`<section><h2>決策卡</h2><ul class="list">${db.cards.map((r,i)=>`<li class="rec"><p class="src">${day(r.t)}</p><h3>${esc(r.q)}</h3>${table(r)}<fieldset><legend>後來怎麼樣？</legend><div class="opts">${RES.map(x=>`<label><input type="radio" name="r${i}" data-i="${i}" value="${x}" ${r.res===x?'checked':''}><span>${x}</span></label>`).join('')}</div></fieldset><button class="link" data-del="${i}">刪除這張</button></li>`).join('')}</ul></section>`:''}
