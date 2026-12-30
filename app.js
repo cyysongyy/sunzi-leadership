@@ -250,3 +250,8 @@ function route(first){clearInterval(timer);hush();peek='';const h=location.hash.
  if(first!==true)top_()}
 $('#skip').onclick=e=>{e.preventDefault();main.focus()};
 addEventListener('hashchange',route);route(true);
+
+/* 有新版就換上：瀏覽器可能留著舊的首頁檔，讀者還沒開始操作時重新載入一次 */
+(async()=>{if(!location.protocol.startsWith('http'))return;let busy=false;['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>busy=true,{once:true}));
+ try{const ver=t=>(t.match(/app\.js\?v=(\d+)/)||[])[1],now=ver(document.documentElement.innerHTML),r=await fetch(location.pathname,{cache:'reload'}),v=r.ok&&ver(await r.text());
+  if(v&&now&&v!==now&&!busy&&sessionStorage.getItem('sz-v')!==v){sessionStorage.setItem('sz-v',v);location.reload()}}catch(e){}})();
