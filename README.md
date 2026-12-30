@@ -39,3 +39,5 @@
 ## 修改
 
 各篇原文、白話和商業領導的守則在 `data.js`，情境與關鍵字在 `coach.js`。改過中文字後執行 `tools/build-fonts.sh` 更新字型子集，否則新字會改用系統字型。字型為 Noto Serif TC 與 Noto Sans TC，授權見 `FONT-LICENSE.txt`；標題楷體為 LXGW WenKai TC，授權見 `FONT-LICENSE-KAI.txt`。
+
+每次發布前，把 `index.html` 和 `style.css` 裡的 `?v=` 數字改成新的，回訪的讀者才會立刻拿到新檔案。

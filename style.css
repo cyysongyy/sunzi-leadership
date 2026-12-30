@@ -1,7 +1,7 @@
-@font-face{font-family:SzKai;src:url(kai.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSerif;src:url(serif.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzKai;src:url(kai.woff2?v=2026123001) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSerif;src:url(serif.woff2?v=2026123001) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans.woff2?v=2026123001) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans-bold.woff2?v=2026123001) format('woff2');font-weight:700;font-display:swap}
 /* 三個領域各有一組墨色，朱紅是共用的印泥色 */
 :root{--deep:#123a2f;--mid:#24594a;--mist:#7fae9c;--gold:#b88a2b;--lite:#ecd08a;--kai:SzKai,var(--serif);--ink:#1c2521;--ink2:#4c5751;--paper:#f6f1e2;--card:#fffcf3;--line:#d9cfb4;--field:#717d76;--cord:#a4342a;--slip:#d9cb9c;--slip2:#b9a873;--pale:#f3f1e4;
 --serif:SzSerif,'Noto Serif TC','Songti TC','PMingLiU',serif;--sans:SzSans,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
