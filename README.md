@@ -20,7 +20,7 @@
 
 ## 真實案例
 
-`cases.js` 有 39 個真實案例，每個領域每篇一個。讀者先看處境、自己判斷，再看當時的決定和出處。取材自 Harvard Business Review、MIT Sloan Management Review、Fortune、Foreign Affairs、European Security、RAND、Education Week、Harvard Ed. Magazine，以及檔案館和國際組織的公開資料。
+`cases.js` 有 39 個真實案例，每個領域每篇一個。讀者先看處境、二選一，再看當時實際走的路和出處。實際的決定不代表正確。每個案例都能用「帶團隊討論」投影，票數和決議不會儲存。取材自 Harvard Business Review、MIT Sloan Management Review、Fortune、Foreign Affairs、European Security、RAND、Education Week、Harvard Ed. Magazine，以及檔案館和國際組織的公開資料。
 
 - 事實於 2026-12-30 對照公開網頁或文章，文字重新撰寫，沒有翻譯或轉載原文。
 - 賈伯斯、星巴克和古巴飛彈危機的細節，讀的是網路上的文章副本，出處連到官方頁面；部分文章需要訂閱才能看全文。
@@ -48,4 +48,4 @@
 
 各篇原文、白話和商業領導的守則在 `data.js`，情境與關鍵字在 `coach.js`。改過中文字後執行 `tools/build-fonts.sh` 更新字型子集，否則新字會改用系統字型。字型為 Noto Serif TC 與 Noto Sans TC，授權見 `FONT-LICENSE.txt`；標題楷體為 LXGW WenKai TC，授權見 `FONT-LICENSE-KAI.txt`。
 
-每次發布前，把 `index.html` 和 `style.css` 裡的 `?v=` 數字改成新的，回訪的讀者才會立刻拿到新檔案。
+每次發布前執行 `sh tools/release.sh 2026123101`（換成新的十位數字），一次更新 `index.html`、`style.css` 和 `sw.js` 的版本號，回訪的讀者才會拿到新檔案。`sw.js` 讓讀者第一次打開後可以離線閱讀。

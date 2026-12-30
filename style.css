@@ -1,7 +1,7 @@
-@font-face{font-family:SzKai;src:url(kai.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSerif;src:url(serif.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans.woff2?v=2026123003) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans-bold.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzKai;src:url(kai.woff2?v=2026123004) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSerif;src:url(serif.woff2?v=2026123004) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans.woff2?v=2026123004) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans-bold.woff2?v=2026123004) format('woff2');font-weight:700;font-display:swap}
 /* 三個領域各有一組墨色，朱紅是共用的印泥色 */
 :root{--deep:#123a2f;--mid:#24594a;--mist:#7fae9c;--gold:#b88a2b;--lite:#ecd08a;--kai:SzKai,var(--serif);--ink:#1c2521;--ink2:#4c5751;--paper:#f6f1e2;--card:#fffcf3;--line:#d9cfb4;--field:#717d76;--cord:#a4342a;--slip:#d9cb9c;--slip2:#b9a873;--pale:#f3f1e4;
 --serif:SzSerif,'Noto Serif TC','Songti TC','PMingLiU',serif;--sans:SzSans,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
@@ -107,7 +107,7 @@ section h1{font-size:clamp(1.6rem,6.6vw,2.2rem)}
 .case{margin-top:36px;border:1px solid #b9a873;border-top:4px solid #a5372a;border-radius:6px;padding:18px 20px}
 .case h2:not(.sr),.case h3{font:700 1.3rem/1.5 var(--serif);margin:6px 0 2px}
 .case .tag{display:inline-block;background:#a5372a;color:#fff;font-weight:700;font-size:.9rem;padding:2px 10px;border-radius:4px}
-.case .ask1{margin:12px 0;font:700 1.08rem/1.8 var(--serif)}.case p+p{margin-top:10px}.after2{outline:none}.after2 p b{display:block}.case [hidden]{display:none!important}.list>.case{margin-top:22px;padding:18px 20px;border:1px solid #b9a873;border-top:4px solid #a5372a}
+.case .ask1{margin:12px 0;font:700 1.08rem/1.8 var(--serif)}.case p+p{margin-top:10px}.case .pick{margin-top:14px}.case legend{font:700 1.08rem/1.8 var(--serif)}.after2{outline:none;margin-top:18px}.after2 .mine{font-weight:700;color:#7d271c}.after2 p b{display:block}.case [hidden]{display:none!important}.list>.case{margin-top:22px;padding:18px 20px;border:1px solid #b9a873;border-top:4px solid #a5372a}
 .cross .refs a{display:block;width:100%}
 label,.lab{display:block;font-weight:700;margin-top:20px}
 textarea,input[type=text]{width:100%;margin-top:8px;padding:12px 14px;border:1.5px solid var(--field);border-radius:5px;background:var(--card)}
@@ -150,9 +150,20 @@ dt{color:var(--ink2)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 .bar{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -8px 22px rgba(20,30,25,.06);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 .bar a{flex:1;font-size:17px;white-space:nowrap;max-width:130px;text-align:center;text-decoration:none;padding:15px 2px 14px;border-top:3px solid transparent}
 .bar a[aria-current]{border-color:var(--cord);font-weight:700}
+/* 手機：讓題目和選項早點出現 */
+@media(max-width:699px){.hero.small .in{padding:0 20px 22px}.top{margin-top:18px;gap:18px}.strip{width:44px;height:118px}.strip::before{top:14px}.strip::after{bottom:14px}.strip span{font-size:1.2rem;letter-spacing:.06em}.tools{margin-top:12px;justify-content:flex-end}.tools .btn{min-height:44px;padding:6px 14px;font-size:.95rem;border-color:var(--line)}#tm2:empty{display:none}.tale{margin-top:12px}}
+.pager{align-items:center}.pager .btn{padding:10px 18px;white-space:nowrap}
 @media(min-width:700px){.slips{grid-template-columns:repeat(13,1fr)}.slips a{height:210px}.hero .in{padding-top:48px}.tracks b{font-size:1.3rem}.cover .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:end}.cover .copy{padding-bottom:56px;align-self:center}.camp{width:100%;margin:120px 0 -2px}.cover .tabbar{position:absolute;z-index:1;top:38px;left:50%;right:max(20px,calc(50vw - 510px));margin:0;border:2px solid var(--gold);border-radius:8px;overflow:hidden;box-shadow:0 8px 22px rgba(30,40,20,.22)}.t1{font-size:min(9.6vw,6.2rem)}.t2{font-size:min(4.4vw,2.8rem)}.scroll{border-radius:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+/* 帶團隊討論（投影） */
+.team-go{margin-top:16px}.today .btn{margin-top:16px}
+.meet .mstep{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mstep li{border-top:5px solid var(--line);padding-top:8px;color:var(--ink2);font-size:.95rem}.mstep [aria-current]{border-color:var(--cord);color:var(--ink);font-weight:700}
+.meet .big{margin-top:26px;font:700 clamp(1.25rem,2.6vw,1.75rem)/1.75 var(--serif)}.meet .tip{margin-top:24px;padding:14px 18px;background:var(--grain) var(--slip);color:#2a2415;border-radius:6px}.mine2{margin-top:26px;font-weight:700;color:#7d271c;font-size:1.15rem}.mq{margin-top:26px;font:700 clamp(1.4rem,3vw,2.1rem)/1.6 var(--serif);color:var(--deep)}
+.vote{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:16px;padding:16px 18px;background:var(--card);border:1.5px solid var(--field);border-radius:6px}.vote p{flex:1 1 220px;font-weight:700;font-size:1.15rem}.vote div{display:flex;gap:12px;align-items:center}.vote .btn{min-width:52px;font-size:1.4rem;line-height:1}.vote output{min-width:2em;text-align:center;font:700 2rem/1 var(--serif);font-variant-numeric:tabular-nums}
+.mnav{justify-content:space-between;margin-top:36px}main:has(.meet){max-width:960px}
 /* 手冊列印 */
 .book article{border-top:2px solid var(--ink);padding:18px 0}.book article h2 small{font:400 1rem var(--sans);color:var(--ink2);margin-left:.6em}.book ul{margin:6px 0 0;padding-left:1.3em}
 @media print{@page{size:A4;margin:15mm}body{background:#fff;font-size:10.5pt;line-height:1.6;padding:0}.bar,.noprint,.skip{display:none!important}main{max-width:none;padding:0}section{margin-top:0}.book article{break-inside:avoid;padding:9pt 0}.book h2{font-size:14pt}}
 .plain+.btn{margin-top:18px}
+
+.nb{display:inline-block}
