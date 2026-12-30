@@ -1,16 +1,19 @@
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='sunzi-leadership-v1',EMPTY=()=>({notes:{},choice:{},review:{},pacts:[],cards:[],virtues:[],big:false});
+const KEY='sunzi-leadership-v1',EMPTY=()=>({track:'biz',notes:{},choice:{},ir:{},edu:{},review:{},pacts:[],cards:[],virtues:[],big:false});
 const DAY=864e5,GAP=[1,3,7,21,60];
 let canSave=true,timer=0,draft=null,step=0;
 // 讀進來的資料（含備份檔）一律先檢查，壞掉的項目略過。
 function clean(v){const d=EMPTY();if(!v||typeof v!=='object')return d;
  const arr=x=>Array.isArray(x)?x.filter(y=>y&&typeof y==='object'):[],num=x=>Number.isFinite(x)&&Math.abs(x)<8e15,int=(x,n)=>Number.isInteger(x)&&x>=0&&x<n,str=x=>typeof x==='string'?x.slice(0,5000):'';
- for(let i=0;i<13;i++){const n=str(v.notes?.[i]),r=v.review?.[i];if(n)d.notes[i]=n;
+ if(['biz','ir','edu'].includes(v.track))d.track=v.track;
+ for(let i=0;i<13;i++){['','ir','edu'].forEach(k=>{const n=str(v.notes?.[k+i]);if(n)d.notes[k+i]=n});const r=v.review?.[i],x=v.ir?.[i],o=v.edu?.[i];
+  if(x&&int(x.g,3))d.ir[i]={g:x.g,...(int(x.m,3)?{m:x.m}:{})};
+  if(typeof o==='string'&&/^[012]{3}$/.test(o)&&new Set(o).size===3)d.edu[i]=o;
   if(int(v.choice?.[i],3))d.choice[i]=v.choice[i];
-  if(r&&num(r.due)&&int(r.n,GAP.length+1))d.review[i]={n:r.n,due:r.due};else if(d.choice[i]!=null)d.review[i]={n:0,due:Date.now()+DAY}}
- d.pacts=arr(v.pacts).filter(p=>int(p.c,13)&&int(p.a,3)&&num(p.due)).map(p=>({c:p.c,a:p.a,t:num(p.t)?p.t:p.due,due:p.due,...(str(p.res)?{res:str(p.res),end:num(p.end)?p.end:p.due}:{})}));
+  if(r&&num(r.due)&&int(r.n,GAP.length+1))d.review[i]={n:r.n,due:r.due};else if(d.choice[i]!=null||d.edu[i]||d.ir[i])d.review[i]={n:0,due:Date.now()+DAY}}
+ d.pacts=arr(v.pacts).map(p=>({...p,k:['ir','edu'].includes(p.k)?p.k:'biz'})).filter(p=>int(p.c,13)&&int(p.a,p.k==='biz'?3:2)&&num(p.due)).map(p=>({k:p.k,c:p.c,a:p.a,t:num(p.t)?p.t:p.due,due:p.due,...(str(p.res)?{res:str(p.res),end:num(p.end)?p.end:p.due}:{})}));
  d.cards=arr(v.cards).filter(r=>num(r.t)).map(r=>{const o={t:r.t};['q','me','you','need','gain','harm','mood','act','when','res'].forEach(k=>{if(str(r[k]))o[k]=str(r[k])});return o});
  d.virtues=arr(v.virtues).filter(x=>num(x.t)&&Array.isArray(x.s)&&x.s.length===5&&x.s.every(n=>int(n,11))).map(x=>({t:x.t,s:x.s}));
  d.big=v.big===true;return d}
@@ -19,7 +22,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(db));canSave=true}ca
 const say=t=>{$('#live').textContent='';setTimeout(()=>$('#live').textContent=t,50)};
 const FAIL='這個瀏覽器不允許儲存，請先複製內容。';
 const applyBig=()=>document.documentElement.classList.toggle('big',db.big);applyBig();
-const bigLabel=()=>db.big?'一般字':'放大字',bindBig=b=>b.onclick=()=>{db.big=!db.big;applyBig();save();b.textContent=bigLabel()};
+const bigLabel=()=>db.big?'一般字':'放大字',bindBig=(b,t=b)=>b.onclick=()=>{db.big=!db.big;applyBig();save();t.textContent=bigLabel()};
 let talk=0;const canTalk='speechSynthesis'in window,hush=()=>{talk++;if(canTalk)speechSynthesis.cancel();const b=$('#rd2');if(b)b.textContent='朗讀'};
 const tools=()=>`<div class="tools">${canTalk?'<button class="btn alt small" id="rd2">朗讀</button>':''}<button class="btn alt small" id="bg">${bigLabel()}</button></div><p class="saved" id="tm2" role="status"></p>`;
 function bindTools(get){bindBig($('#bg'));const r=$('#rd2');if(r)r.onclick=()=>{if(r.textContent==='停止'){hush();return}
@@ -28,29 +31,51 @@ function bindTools(get){bindBig($('#bg'));const r=$('#rd2');if(r)r.onclick=()=>{
   hush();const id=talk,parts=get().join('。').split(/(?<=[。？！])/).filter(x=>/[\u4e00-\u9fff]/.test(x));r.textContent='停止';$('#tm2').textContent='';
   const go=()=>{if(id!==talk)return;const t=parts.shift();if(!t){hush();return}const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';if(v)u.voice=v;u.rate=.95;u.onend=go;u.onerror=()=>{if(id===talk){hush();$('#tm2').textContent='朗讀沒有成功，請再按一次。'}};speechSynthesis.speak(u)};go()}}
 const day=t=>new Date(t).toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'});
-const refs=a=>`<div class="refs">${a.map(i=>`<a href="#c${i+1}">${CHAPTERS[i].n}篇：${CHAPTERS[i].theme}</a>`).join('')}</div>`;
+const refs=a=>`<div class="refs">${a.map(i=>`<a href="#${T().pre}${i+1}">${CHAPTERS[i].n}篇：${CHAPTERS[i].theme}</a>`).join('')}</div>`;
 const foot=`<p class="foot">引用《孫子兵法》古籍原文，白話、守則與練習為重新撰寫。各版本用字略有不同。故事的人物與結果都是虛構，用來練習判斷。本 App 協助思考，不能取代法律、人事或醫療等專業意見。你寫的內容只存在這個瀏覽器，不會上傳。</p>`;
 
-const read=i=>db.choice[i]!=null,count=()=>CHAPTERS.filter((_,i)=>read(i)).length,next=()=>CHAPTERS.findIndex((_,i)=>!read(i));
-const team=()=>{let t=50,p=50;STORY.forEach((x,i)=>{const o=x.o[db.choice[i]];if(o){t+=o.t*4;p+=o.p*4}});const f=n=>Math.max(4,Math.min(100,n));return{t:f(t),p:f(p)}};
-const teamView=()=>{const v=team();return `<div class="team">${[['團隊信任',v.t],['工作進度',v.p]].map(([l,n])=>`<div class="meter wide ${n<50?'low':''}"><span>${l}</span><i style="--w:${n}%"></i><span>${n}</span></div>`).join('')}</div>`};
+/* 三個領域：同一句兵法，三種互動 */
+const TRACKS={
+biz:{n:'商業領導',seal:'商',pre:'c',way:'做抉擇',how:'故事停在難題前，由你三選一，看後來怎麼了。',intro:'你剛接下九人小組，十三週後，新服務要上線。',m:['團隊信任','工作進度'],ends:ENDINGS,mine:'換成你的故事',eg:'例如：同仁反對新的做法，會議上沒有人說話',dq:'例如：要不要換掉現在的合作廠商',askT:'說說你現在的難題'},
+ir:{n:'國際關係',seal:'邦',pre:'ir',way:'讀懂對方',how:'先猜對方真正在意什麼，再決定出哪一招，看對方怎麼回應。',intro:'你是島國「藍灣」的首席談判代表，一年內要和鄰國「北嶺」簽下海域協定。',m:['雙方互信','談判籌碼'],ends:IR_ENDS,mine:'放到真實世界看',eg:'例如：兩國為了關稅僵持很久，看不懂對方的意圖',dq:'例如：模擬聯合國裡，我方要不要接受這份提案',askT:'說說你想看懂的局勢'},
+edu:{n:'教育領導',seal:'學',pre:'edu',way:'排先後',how:'三件事都該做，由你排順序，看先做哪一件會怎樣。',intro:'你是「青禾國小」的新校長，眼前是完整的一學年。',m:['教師信任','學生受益'],ends:EDU_ENDS,mine:'換成你的學校',eg:'例如：老師反對新計畫，家長也在群組抱怨',dq:'例如：下學期要不要調整放學時間',askT:'說說學校現在的難題'}};
+const KEYS=Object.keys(TRACKS),T=()=>TRACKS[db.track],hashOf=(k,i)=>'#'+TRACKS[k].pre+(i+1),noteKey=(k,i)=>(k==='biz'?'':k)+i;
+const lesson=(k,i)=>{const c=CHAPTERS[i],x=k==='ir'?IR[i]:k==='edu'?EDU[i]:null;return x?{rule:x.rule,link:x.link,ask:x.ask,acts:x.acts,warn:x.warn||c.warn}:{rule:c.rule,link:'',ask:c.ask,acts:c.acts,warn:c.warn}};
+// 每篇的結果：t、p 是兩個指標的變化，a 是讀者的做法；還沒完成回傳 null。
+function score(k,i){if(k==='biz'){const o=STORY[i].o[db.choice[i]];return o?{t:o.t,p:o.p,a:o.a}:null}
+ if(k==='ir'){const v=db.ir[i],o=v&&IR[i].m[v.m];return o?{t:o.t,p:o.p+(v.g===IR[i].ok?1:0),a:o.a}:null}
+ const v=db.edu[i];if(!v)return null;const x=EDU[i],o=x.st[v[0]];return{t:o.t,p:v[0]===x.best[0]&&v!==x.best?0:o.p,a:'先做：'+o.a}}
+const readIn=(k,i)=>!!score(k,i),read=i=>KEYS.some(k=>readIn(k,i)),count=(k=db.track)=>CHAPTERS.filter((_,i)=>readIn(k,i)).length,next=()=>CHAPTERS.findIndex((_,i)=>!readIn(db.track,i)),total=()=>KEYS.reduce((a,k)=>a+count(k),0);
+const team=()=>{let t=50,p=50;CHAPTERS.forEach((_,i)=>{const o=score(db.track,i);if(o){t+=o.t*4;p+=o.p*4}});const f=n=>Math.max(4,Math.min(100,n));return{t:f(t),p:f(p)}};
+const teamView=()=>{const v=team();return `<div class="team">${[[T().m[0],v.t],[T().m[1],v.p]].map(([l,n])=>`<div class="meter wide ${n<50?'low':''}"><span>${l}</span><i style="--w:${n}%"></i><span>${n}</span></div>`).join('')}</div>`};
+const setTrack=k=>{db.track=k;document.documentElement.dataset.track=k};setTrack(db.track);
+// 分頁：在篇章頁切換時，留在同一篇
+const tabs=i=>`<nav class="tracks" aria-label="領域">${KEYS.map(k=>`<button type="button" data-track="${k}" ${k===db.track?'aria-current="true"':''}><b>${TRACKS[k].n}</b><span>${TRACKS[k].way}</span></button>`).join('')}</nav>`;
+function bindTabs(i){$$('.tracks button').forEach(b=>b.onclick=()=>{const k=b.dataset.track;if(k===db.track)return;setTrack(k);save();
+ if(i==null){home();$(`.tracks [data-track=${k}]`).focus()}else location.hash=hashOf(k,i).slice(1);say(TRACKS[k].n)})}
+// 遠景：商業是山，國際是海與兩艘船，教育是丘陵與校舍
+const SCENERY={biz:'<path class="s1" d="M0 96 60 52 96 78 150 22 206 82 250 44 312 92 360 60 400 84V160H0z"/><path class="s2" d="M0 122 48 92 110 124 172 70 232 126 290 90 346 128 400 104V160H0z"/><path class="s3" d="M0 146Q70 118 140 142T280 138 400 132V160H0z"/>',
+ir:'<path class="s1" d="M0 104Q34 74 74 84T150 104zM262 104Q306 60 346 76T400 88V104z"/><path class="s2" d="M0 104H400V160H0z"/><path class="ln" d="M0 118Q25 112 50 118T100 118 150 118 200 118 250 118 300 118 350 118 400 118M0 134Q25 128 50 134T100 134 150 134 200 134 250 134 300 134 350 134 400 134"/><path class="s3" d="M112 106h40l-8 11h-24zM130 104V74q16 14 17 28zM236 114h48l-9 13h-30zM262 112V76q-19 16-20 34z"/><path class="s3" d="M0 150Q100 138 200 150T400 148V160H0z"/>',
+edu:'<path class="s1" d="M0 110Q90 40 190 96T400 70V160H0z"/><path class="s2" d="M0 132Q110 88 230 124T400 108V160H0z"/><path class="s3" d="M236 122V96l-10 0 44-26 44 26h-10v26zM264 70V50h20l-6 6 6 6h-17v8zM60 130V108a16 18 0 1 1 6 0v22zM96 134v-16a12 14 0 1 1 5 0v16zM344 126v-18a13 15 0 1 1 5 0v18z"/><path class="s3" d="M0 148Q120 118 240 132T400 128V160H0z"/>'};
+const scenery=()=>`<svg class="scenery" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENERY[db.track]}</svg>`;
 const WHEN={'今天':0,'三天內':3,'這星期':7},midnight=t=>new Date(t).setHours(0,0,0,0);
-const pactItem=(p,i)=>{const d=Math.round((midnight(p.due)-midnight(Date.now()))/864e5);return `<li><p class="src">${CHAPTERS[p.c].n}篇，${d<0?`約定的日子過了 ${-d} 天`:d?`還有 ${d} 天`:'就是今天'}</p><h3>${CHAPTERS[p.c].acts[p.a]}</h3><div class="row"><button class="btn small" data-pact="${i}" data-r="做到了">做到了</button><button class="btn alt small" data-pact="${i}" data-r="延三天">再給我三天</button><button class="btn alt small" data-pact="${i}" data-r="放下了">先放下</button></div></li>`};
+const pactItem=(p,i)=>{const act=lesson(p.k,p.c).acts[p.a];const d=Math.round((midnight(p.due)-midnight(Date.now()))/864e5);return `<li><p class="src">${TRACKS[p.k].n}，${CHAPTERS[p.c].n}篇，${d<0?`約定的日子過了 ${-d} 天`:d?`還有 ${d} 天`:'就是今天'}</p><h3>${act}</h3><div class="row"><button class="btn small" data-pact="${i}" data-r="做到了">做到了</button><button class="btn alt small" data-pact="${i}" data-r="延三天">再給我三天</button><button class="btn alt small" data-pact="${i}" data-r="放下了">先放下</button></div></li>`};
 function bindPacts(again){$$('[data-pact]').forEach(b=>b.onclick=()=>{const p=db.pacts[b.dataset.pact],r=b.dataset.r;r==='延三天'?p.due=Date.now()+3*864e5:(p.res=r,p.end=Date.now());const ok=save();again();main.focus({preventScroll:true});say(ok?(r==='延三天'?'已延三天':'已記下：'+r):FAIL)})}
 const openPacts=()=>db.pacts.map((p,i)=>[p,i]).filter(([p])=>!p.res).sort((a,b)=>a[0].due-b[0].due);
 function home(){
- const d=new Date(),i=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%13,c=CHAPTERS[i],n=next(),k=count(),op=openPacts(),ad=advice(),sty=style(db.choice);
- main.innerHTML=`<div class="hero"><div><h1>孫子兵法<br>領導教戰守則</h1><p>${k?`你已經帶這個小組走過 ${k} 篇。${n<0?'故事走完了，看看你的結局。':''}`:'一本由你做決定的兵法書。你剛接下九人小組，十三週後要上線。每一篇，故事會停下來等你選。'}</p>
- <div class="row">${n<0?'<a class="btn" href="#end">看結局</a>':`<a class="btn" href="#c${n+1}">${k?`繼續讀：${CHAPTERS[n].n}篇`:'翻開第一篇'}</a>`}</div>
- <ol class="slips">${CHAPTERS.map((c,i)=>`<li><a href="#c${i+1}" class="${read(i)?'done':''}" aria-label="第${NUM[i]}篇 ${c.n}：${c.theme}${read(i)?'，已讀':''}"><span>${c.n}</span>${read(i)?'<i>✓</i>':''}</a></li>`).join('')}</ol></div></div>
- ${op.length?`<section><h2>你和自己的約定</h2><p class="lead">書裡選好的事，回到真實工作做了嗎？</p><ul class="list">${op.map(([p,i])=>pactItem(p,i)).join('')}</ul></section>`:''}
+ const d=new Date(),i=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%13,c=CHAPTERS[i],n=next(),k=count(),op=openPacts(),ad=advice(),sty=db.track==='biz'?style(db.choice):null;
+ main.innerHTML=`<div class="cover">${LANDSCAPE}<div class="tabbar">${tabs()}</div><div class="in"><div class="copy"><h1><span class="t1">孫子兵法</span><span class="t2">領導教戰守則</span></h1>
+ <p class="intro">${T().intro}</p><p class="how">${T().how}</p>
+ <div class="row">${n<0?'<a class="btn gold" href="#end">看結局</a>':`<a class="btn gold" href="${hashOf(db.track,n)}">${k?`繼續：${CHAPTERS[n].n}篇`:'翻開第一篇'}</a>`}${k?`<span class="got">已讀 ${k}／13 篇</span>`:''}</div></div>${camp(T().seal)}</div></div>
+ <div class="shelf"><ol class="slips">${CHAPTERS.map((c,i)=>{const r=readIn(db.track,i);return `<li><a href="${hashOf(db.track,i)}" class="${r?'done':''}" aria-label="第${NUM[i]}篇 ${c.n}：${c.theme}${r?'，已讀':''}"><span>${c.n}</span>${r?'<i>✓</i>':''}</a></li>`}).join('')}</ol></div>
+ ${k?`<section><h2>目前的局面</h2>${teamView()}${sty?`<p class="lead">你常用的做法：${sty.n}。<a href="#log">看說明</a></p>`:''}</section>`:''}
+ ${op.length?`<section><h2>你和自己的約定</h2><p class="lead">書裡選好的事，回到真實生活做了嗎？</p><ul class="list">${op.map(([p,i])=>pactItem(p,i)).join('')}</ul></section>`:''}
  ${dueList().length?'<section id="qz"></section>':''}
  ${ad.length?`<section><h2>接下來適合你的</h2><ul class="list">${ad.map(x=>`<li><p>${x.why}</p>${refs([x.c])}</li>`).join('')}</ul></section>`:''}
- ${askBox}
- ${k?`<section><h2>你的小組現在</h2>${teamView()}${sty?`<p class="lead">你常用的做法：${sty.n}。<a href="#log">看說明</a></p>`:''}</section>`:''}
- <section class="today"><h2 class="src">今天的守則</h2><p class="say">${c.rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p></section>
- <section><h2>其他工具</h2><div class="row"><a class="btn alt" href="#scenes">情境清單</a><a class="btn alt" href="#card">決策卡</a><a class="btn alt" href="#book">列印手冊</a><button class="btn alt" id="bg2">${bigLabel()}</button></div></section>${foot}`;
- bindPacts(home);bindAsk();bindBig($('#bg2'));if($('#qz'))quiz()}
+ ${askBox()}
+ <section class="today"><h2>今天的守則</h2><p class="say">${lesson(db.track,i).rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p></section>
+ <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
+ bindTabs();bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
 
 /* 溫習：隔一天、三天、七天、二十一天、六十天再問一次 */
 const dueList=()=>Object.keys(db.review).map(Number).filter(i=>read(i)&&midnight(db.review[i].due)<=midnight(Date.now())).sort((a,b)=>db.review[a].due-db.review[b].due);
@@ -59,7 +84,7 @@ function quiz(){const box=$('#qz'),l=dueList();if(!l.length){box.remove();return
  box.innerHTML=`<h2>溫習一題</h2><p class="lead">你讀過這句：「${c.q}」</p><fieldset class="pick"><legend>它提醒帶人的你什麼？</legend>${ord.map(x=>`<label><input type="radio" name="qz" value="${x}"><span>${CHAPTERS[x].rule}</span></label>`).join('')}</fieldset><p class="err" id="qe" role="alert"></p><button class="btn" id="qa">對答案</button>`;
  $('#qa').onclick=()=>{const v=$('[name=qz]:checked');if(!v){$('#qe').textContent='先選一個。';return}
   const ok=+v.value===i,r=db.review[i],g=ok?GAP[Math.min(r.n,GAP.length-1)]:1;db.review[i]={n:ok?Math.min(r.n+1,GAP.length):0,due:Date.now()+g*DAY};const sv=save(),more=dueList().length;
-  box.innerHTML=`<h2>溫習一題</h2><div class="read" tabindex="-1" id="qr"><b>${ok?'答對了':'答案是這一條'}</b><p>${c.rule}</p><p>${c.plain}</p></div><p class="lead">${sv?(g===1?'明天再問你一次。':`${g} 天後再問你一次。`):FAIL}</p><div class="row">${more?`<button class="btn" id="qn">下一題，還有 ${more} 題</button>`:''}<a class="btn alt" href="#c${i+1}">重讀${c.n}篇</a></div>`;$('#qr').focus();if(more)$('#qn').onclick=()=>{quiz();$('[name=qz]').focus()}}}
+  box.innerHTML=`<h2>溫習一題</h2><div class="read" tabindex="-1" id="qr"><b>${ok?'答對了':'答案是這一條'}</b><p>${c.rule}</p><p>${c.plain}</p></div><p class="lead">${sv?(g===1?'明天再問你一次。':`${g} 天後再問你一次。`):FAIL}</p><div class="row">${more?`<button class="btn" id="qn">下一題，還有 ${more} 題</button>`:''}<a class="btn alt" href="${hashOf(db.track,i)}">重讀${c.n}篇</a></div>`;$('#qr').focus();if(more)$('#qn').onclick=()=>{quiz();$('[name=qz]').focus()}}}
 
 /* 依紀錄推薦：每一則都說明理由 */
 const kept=c=>db.pacts.some(p=>p.c===c);
@@ -70,7 +95,7 @@ function advice(){const out=[],add=(c,why)=>{if(!kept(c)&&!out.some(x=>x.c===c))
  if(s)add(s.c,`你在故事裡的習慣是「${s.n}」，這篇剛好補這一塊。`);
  return out.slice(0,2)}
 const styleView=s=>`<section><h2>你在故事裡的帶人習慣</h2><p class="habit">${s.n}</p><p class="lead">你選過的 ${s.k} 篇裡，有 ${s.times} 篇是這樣做。</p><dl><div><dt>好處</dt><dd>${s.g}</dd></div><div><dt>要留意</dt><dd>${s.x}</dd></div><div><dt>可以試試</dt><dd>${s.do}</dd></div></dl><p class="src">只根據故事裡的選擇，不是性格測驗。繼續讀會跟著改變。</p></section>`;
-const askBox=`<section class="ask"><h2><label for="aq">說說你現在的難題</label></h2><form id="af"><textarea id="aq" placeholder="例如：同仁反對新的做法，會議上沒有人說話"></textarea><div class="row"><button class="btn">幫我找做法</button></div></form><div id="ar" tabindex="-1"></div></section>`;
+const askBox=()=>`<section class="ask"><h2>${icon('idea')}<label for="aq">${T().askT}</label></h2><form id="af"><textarea id="aq" placeholder="${T().eg}"></textarea><div class="row"><button class="btn">幫我找做法</button></div></form><div id="ar" tabindex="-1"></div></section>`;
 function bindAsk(){$('#af').onsubmit=e=>{e.preventDefault();const q=$('#aq').value.trim(),b=$('#ar');if(!q){b.innerHTML='<p class="err">先寫一句話，再幫你找。</p>';$('#aq').focus();return}
   const m=match(q);
   if(m.serious)b.innerHTML=m.serious==='self'?'<div class="read"><b>這件事請先找人陪</b><p>如果你或身邊的人有傷害自己的念頭，請現在就聯絡可以信任的人。在台灣可以撥 1925 安心專線，二十四小時都有人接；有立即危險請撥 119。</p></div>'
@@ -80,41 +105,69 @@ function bindAsk(){$('#af').onsubmit=e=>{e.preventDefault();const q=$('#aq').val
    $('#ac').onclick=()=>{draft={q};step=0;location.hash='card'}}
   b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}}
 
-let peek=false;
-function chapter(i){
- const c=CHAPTERS[i],st=STORY[i],prev=i&&STORY[i-1].o[db.choice[i-1]],ch=st.o[db.choice[i]],open=ch||peek===i;
- main.innerHTML=`<div class="top"><div class="strip" aria-hidden="true"><span>${c.n}篇</span></div><div><p class="src">第${NUM[i]}篇，共十三篇</p><h1>${c.theme}</h1></div></div>
- ${tools()}${prev?`<p class="recap">上一篇，你選了「${prev.a}」。</p>`:''}<p class="tale">${st.s}</p>
- <fieldset class="pick"><legend>${ch?'你的選擇，也可以換一個看看':'你會怎麼做？'}</legend>${st.o.map((o,j)=>`<label><input type="radio" name="ch" value="${j}" ${db.choice[i]===j?'checked':''}><span>${o.a}</span></label>`).join('')}</fieldset>
- <div id="res" tabindex="-1"></div>${open?'':'<button class="link" id="sk">先不選，直接看這篇的守則</button>'}
+let peek='';
+const vquote=q=>`<p class="vq" data-say="孫子說，${q}。">${q.split(/[，；]/).map(x=>`<span>${x}</span>`).join('')}</p>`;
+function chapter(k,i){
+ if(k!==db.track){setTrack(k);save()}
+ const c=CHAPTERS[i],t=T(),l=lesson(k,i),st=k==='biz'?STORY[i]:k==='ir'?IR[i]:EDU[i],prev=i&&score(k,i-1),nk=noteKey(k,i),open=readIn(k,i)||peek===k+i;
+ main.innerHTML=`<div class="tabbar">${tabs()}</div><div class="hero small">${scenery()}<div class="in"><div class="top"><div class="strip" aria-hidden="true"><span>${c.n}篇</span></div><div><p class="src">第${NUM[i]}篇，共十三篇</p><h1>${c.theme}</h1><p class="how">${t.way}</p></div></div></div></div>
+ ${tools()}${prev?`<p class="recap">上一篇，你選了「${prev.a.replace(/^先做：/,'先')}」。</p>`:''}<p class="tale" data-say>${st.s}</p>
+ <div id="stage"></div>${open?'':'<button class="link" id="sk">先不作答，直接看孫子怎麼說</button>'}
  <div id="rest" ${open?'':'hidden'}>
- <section><h2>孫子怎麼說</h2><blockquote>${c.q}。</blockquote><blockquote>${c.q2}。</blockquote><p class="plain">${c.plain}</p><p class="rulebox">${c.rule}</p></section>
- <section class="warn"><h2>別用錯</h2><p>${c.warn}</p></section>
- <section><h2>換成你的故事</h2><label for="note">${c.ask}</label><textarea id="note" placeholder="寫幾個字就好">${esc(db.notes[i])}</textarea><p class="saved" id="st"></p></section>
+ <section class="scroll"><h2 class="sr">孫子怎麼說</h2>${vquote(c.q)}<p class="q2" data-say>${c.q2}。</p></section>
+ <section class="after"><p class="plain" data-say>${c.plain}</p>${l.link?`<p class="plain" data-say>${l.link}</p>`:''}<div class="rulebox"><span class="seal" aria-hidden="true">${t.seal}</span><p data-say>${l.rule}</p></div></section>
+ <section class="warn"><h2>別用錯</h2><p data-say>${l.warn}</p></section>
+ <section><h2>${t.mine}</h2><label for="note" data-say>${l.ask}</label><textarea id="note" placeholder="寫幾個字就好">${esc(db.notes[nk])}</textarea><p class="saved" id="st"></p></section>
  <section><h2>帶一件事回去做</h2><div id="pact"></div></section>
- <div class="pager">${i?`<a href="#c${i}">上一篇：${CHAPTERS[i-1].n}</a>`:'<a href="#home">回到目錄</a>'}${i<12?`<a href="#c${i+2}">下一篇：${CHAPTERS[i+1].n}</a>`:'<a href="#end">看結局</a>'}</div></div>`;
- const show=o=>{$('#res').innerHTML=`<div class="read"><b>後來</b><p>${o.r}</p></div><p class="delta">${[['信任',o.t],['進度',o.p]].map(([l,n])=>`<span class="${n<0?'dn':n?'up':''}">${l}${n>0?'上升':n<0?(n<-1?'大幅下降':'下降'):'不變'}</span>`).join('')}</p>${teamView()}`};
- if(ch)show(ch);
- const reveal=()=>{$('#rest').hidden=false;$('#sk')?.remove()};
- $$('[name=ch]').forEach(e=>e.onchange=()=>{hush();db.choice[i]=+e.value;db.review[i]=db.review[i]||{n:0,due:Date.now()+DAY};const ok=save(),o=st.o[e.value];show(o);reveal();say('後來，'+o.r+(ok?'':FAIL))});
- if($('#sk'))$('#sk').onclick=()=>{peek=i;reveal();$('#rest h2').tabIndex=-1;$('#rest h2').focus()};
- $('#note').oninput=e=>{const v=e.target.value;v.trim()?db.notes[i]=v:delete db.notes[i];$('#st').textContent=save()?'已存在這個瀏覽器':FAIL};
- pactForm(i);
- bindTools(()=>{const o=st.o[db.choice[i]],a=[st.s,'你會怎麼做',...st.o.map((x,j)=>`${NUM[j]}，${x.a}`)];if(!$('#rest').hidden){if(o)a.push('你選了，'+o.a,'後來，'+o.r);a.push('孫子說，'+c.q,c.q2,c.plain,'守則，'+c.rule,'別用錯，'+c.warn,c.ask)}return a})}
-function pactForm(i){const b=$('#pact'),cur=db.pacts.find(p=>p.c===i&&!p.res);
- if(cur){b.innerHTML=`<div class="read"><b>已約定</b><p>${CHAPTERS[i].acts[cur.a]}</p><p>${day(cur.due)}前。到時候打開首頁，會問你做到了沒。</p></div><button class="link" id="un">取消這個約定</button>`;$('#un').onclick=()=>{db.pacts.splice(db.pacts.indexOf(cur),1);save();pactForm(i);say('已取消')};return}
- b.innerHTML=`<form id="pf"><fieldset class="pick"><legend>選一件你做得到的</legend>${CHAPTERS[i].acts.map((a,j)=>`<label><input type="radio" name="a" value="${j}"><span>${a}</span></label>`).join('')}</fieldset><fieldset><legend>什麼時候以前？</legend><div class="opts">${Object.keys(WHEN).map((w,j)=>`<label><input type="radio" name="w" value="${w}" ${j==1?'checked':''}><span>${w}</span></label>`).join('')}</div></fieldset><p class="err" id="perr" role="alert"></p><button class="btn">和自己約定</button></form>`;
+ <section class="cross"><h2>同一句兵法，換個領域看</h2><div class="refs">${KEYS.filter(x=>x!==k).map(x=>`<a href="${hashOf(x,i)}">${TRACKS[x].n}：${lesson(x,i).rule}</a>`).join('')}</div></section>
+ <div class="pager">${i?`<a href="${hashOf(k,i-1)}">上一篇：${CHAPTERS[i-1].n}</a>`:'<a href="#home">回到目錄</a>'}${i<12?`<a href="${hashOf(k,i+1)}">下一篇：${CHAPTERS[i+1].n}</a>`:'<a href="#end">看結局</a>'}</div></div>`;
+ const reveal=()=>{$('#rest').hidden=false;$('#sk')?.remove();db.review[i]=db.review[i]||{n:0,due:Date.now()+DAY}};
+ STAGE[k](i,st,reveal);
+ if($('#sk'))$('#sk').onclick=()=>{peek=k+i;$('#rest').hidden=false;$('#sk').remove();const h=$('#rest h2');h.tabIndex=-1;h.focus()};
+ $('#note').oninput=e=>{const v=e.target.value;v.trim()?db.notes[nk]=v:delete db.notes[nk];$('#st').textContent=save()?'已存在這個瀏覽器':FAIL};
+ pactForm(k,i);bindTabs(i);
+ bindTools(()=>$$('#main [data-say]').filter(e=>e.offsetParent).map(e=>e.dataset.say||e.textContent))}
+const delta=o=>`<p class="delta">${[[T().m[0],o.t],[T().m[1],o.p]].map(([l,n])=>`<span class="${n<0?'dn':n?'up':''}">${l}${n>0?'上升':n<0?(n<-1?'大幅下降':'下降'):'不變'}</span>`).join('')}</p>${teamView()}`;
+const picks=(name,arr,sel)=>arr.map((a,j)=>`<label><input type="radio" name="${name}" value="${j}" ${sel===j?'checked':''}><span data-say>${a}</span></label>`).join('');
+const STAGE={
+biz(i,st,reveal){const b=$('#stage'),cur=db.choice[i];
+ b.innerHTML=`<fieldset class="pick"><legend data-say>你會怎麼做？</legend>${picks('ch',st.o.map(o=>o.a),cur)}</fieldset><div id="res"></div>`;
+ const show=()=>{const o=st.o[db.choice[i]];if(o)$('#res').innerHTML=`<div class="read"><b>後來</b><p data-say>${o.r}</p></div>${delta(score('biz',i))}<p class="src">可以改選別的做法，看看會怎樣。</p>`};show();
+ $$('[name=ch]').forEach(e=>e.onchange=()=>{hush();db.choice[i]=+e.value;reveal();const ok=save();show();say('後來，'+st.o[e.value].r+(ok?'':FAIL))})},
+ir(i,st,reveal){const b=$('#stage'),v=db.ir[i];
+ const sig=`<div class="signal"><b>對方的訊號</b><p data-say>${st.sig}</p></div>`;
+ if(!v){b.innerHTML=`${sig}<form id="gf"><fieldset class="pick"><legend data-say>第一步，猜猜對方真正在意什麼？</legend>${picks('g',st.g)}</fieldset><p class="err" id="ge" role="alert"></p><button class="btn">確定這樣判讀</button></form>`;
+  $('#gf').onsubmit=e=>{e.preventDefault();const g=new FormData(e.target).get('g');if(g==null){$('#ge').textContent='先選一個判讀。';return}db.ir[i]={g:+g};save();STAGE.ir(i,st,reveal);$('#gr').focus()};return}
+ const hit=v.g===st.ok;
+ b.innerHTML=`${sig}<div class="read" id="gr" tabindex="-1"><b>${hit?'你讀對了':'對方在意的是別的事'}</b>${hit?'':`<p>你猜「${st.g[v.g]}」。比較接近的是「${st.g[st.ok]}」。</p>`}<p data-say>${st.gx}</p></div>
+ <fieldset class="pick"><legend data-say>第二步，你出哪一招？</legend>${picks('mv',st.m.map(o=>o.a),v.m)}</fieldset><div id="res"></div>`;
+ const show=()=>{const o=st.m[v.m];if(o)$('#res').innerHTML=`<div class="reply"><b>對方的回應</b><p data-say>${o.r}</p></div>${delta(score('ir',i))}<p class="src">${hit?'讀對訊號，籌碼多加一分。':''}可以換一招，看對方怎麼回應。</p>`};show();
+ $$('[name=mv]').forEach(e=>e.onchange=()=>{hush();v.m=+e.value;reveal();const ok=save();show();say('對方的回應，'+st.m[v.m].r+(ok?'':FAIL))})},
+edu(i,st,reveal){const b=$('#stage'),v=db.edu[i];
+ if(!v){let ord=[];b.innerHTML=`<p class="ask1" id="ol" data-say>三件事都該做，你先做哪一件？依序點選。</p><div class="order" role="group" aria-labelledby="ol">${st.st.map((x,j)=>`<button type="button" data-j="${j}"><i></i><span data-say>${x.a}</span></button>`).join('')}</div><p class="err" id="oe" role="alert"></p><button class="btn" id="og">就照這個順序</button>`;
+  const draw=()=>$$('.order button').forEach(x=>{const n=ord.indexOf(x.dataset.j);x.classList.toggle('on',n>=0);x.querySelector('i').textContent=n<0?'':n+1;x.setAttribute('aria-label',st.st[x.dataset.j].a+(n<0?'，還沒排':`，第 ${n+1} 件`))});draw();
+  $$('.order button').forEach(x=>x.onclick=()=>{const j=x.dataset.j;ord=ord.includes(j)?ord.filter(y=>y!==j):[...ord,j];if(ord.length===2)ord.push(['0','1','2'].find(y=>!ord.includes(y)));$('#oe').textContent='';draw()});
+  $('#og').onclick=()=>{if(ord.length<3){$('#oe').textContent='先排好前兩件，第三件會自動補上。';return}hush();db.edu[i]=ord.join('');reveal();save();STAGE.edu(i,st,reveal);$('#gr').focus()};return}
+ const same=v===st.best,first=v[0]===st.best[0],line=(o,t)=>`<div><h3>${t}</h3><ol>${[...o].map(j=>`<li>${st.st[j].a}</li>`).join('')}</ol></div>`;
+ b.innerHTML=`<div class="read" id="gr" tabindex="-1"><b>你先做：${st.st[v[0]].a}</b><p data-say>${st.st[v[0]].f}</p></div>${delta(score('edu',i))}
+ <div class="compare">${line(v,'你的順序')}${same?'':line(st.best,'本書建議')}</div><p class="plain" data-say>${same?'你的順序和本書建議一樣。':first?'第一步相同，後兩步可以再想想。':''}${st.why}</p><button class="btn alt" id="again">重新排一次</button>`;
+ $('#again').onclick=()=>{const old=db.edu[i];delete db.edu[i];STAGE.edu(i,st,reveal);db.edu[i]=old;$('.order button').focus()}}
+};
+function pactForm(k,i){const b=$('#pact'),acts=lesson(k,i).acts,cur=db.pacts.find(p=>p.k===k&&p.c===i&&!p.res);
+ if(cur){b.innerHTML=`<div class="read"><b>已約定</b><p>${acts[cur.a]}</p><p>${day(cur.due)}前。到時候打開首頁，會問你做到了沒。</p></div><button class="link" id="un">取消這個約定</button>`;$('#un').onclick=()=>{db.pacts.splice(db.pacts.indexOf(cur),1);save();pactForm(k,i);say('已取消')};return}
+ b.innerHTML=`<form id="pf"><fieldset class="pick"><legend>選一件你做得到的</legend>${acts.map((a,j)=>`<label><input type="radio" name="a" value="${j}"><span>${a}</span></label>`).join('')}</fieldset><fieldset><legend>什麼時候以前？</legend><div class="opts">${Object.keys(WHEN).map((w,j)=>`<label><input type="radio" name="w" value="${w}" ${j==1?'checked':''}><span>${w}</span></label>`).join('')}</div></fieldset><p class="err" id="perr" role="alert"></p><button class="btn">和自己約定</button></form>`;
  $('#pf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(f.get('a')==null){$('#perr').textContent='先選一件事。';$('[name=a]').focus();return}
-  db.pacts.unshift({c:i,a:+f.get('a'),t:Date.now(),due:Date.now()+WHEN[f.get('w')]*864e5});const ok=save();pactForm(i);say(ok?'約定好了':FAIL)}}
-function end(){const n=next(),v=team();
- if(n>=0){main.innerHTML=`<section><h1>結局還沒寫完</h1><p class="lead">十三篇都做過選擇，才會看到你的結局。還差 ${13-count()} 篇。</p><div class="row"><a class="btn" href="#c${n+1}">繼續讀：${CHAPTERS[n].n}篇</a></div></section>`;return}
- const e=ENDINGS[(v.t>=70?'t':'')+(v.p>=70?'p':'')||'n'],hard=STORY.map((x,i)=>[i,x.o[db.choice[i]]]).filter(([,o])=>o.t<0||o.p<0);
- main.innerHTML=`<section><p class="src">你的結局</p><h1>${e[0]}</h1><p class="tale">${e[1]}</p>${teamView()}</section>${styleView(style(db.choice))}
- ${hard.length?`<section><h2>這幾個選擇付出了代價</h2><p class="lead">回去換一個做法，結局可能不同。</p><ul class="list">${hard.map(([i,o])=>`<li><h3><a href="#c${i+1}">${CHAPTERS[i].n}篇</a></h3><p>${o.a}</p></li>`).join('')}</ul></section>`:''}
- <section><h2>故事結束，工作還在繼續</h2><p class="lead">每週挑一篇，和自己約定一件事。</p><div class="row"><a class="btn" href="#home">回到目錄</a><button class="btn alt" id="re">從頭再讀一次</button></div><p class="saved" id="st"></p></section>${foot}`;
- $('#re').onclick=ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次就重新開始';$('#st').textContent='只會清掉故事裡的選擇，筆記和約定都會留著。';return}db.choice={};db.review={};save();location.hash='c1'}}
+  db.pacts.unshift({k,c:i,a:+f.get('a'),t:Date.now(),due:Date.now()+WHEN[f.get('w')]*864e5});const ok=save();pactForm(k,i);say(ok?'約定好了':FAIL)}}
+function end(){const n=next(),v=team(),k=db.track,rest=KEYS.filter(x=>x!==k);
+ if(n>=0){main.innerHTML=`<section><p class="src">${T().n}</p><h1>結局還沒寫完</h1><p class="lead">十三篇都作答過，才會看到你的結局。還差 ${13-count()} 篇。</p><div class="row"><a class="btn" href="${hashOf(k,n)}">繼續：${CHAPTERS[n].n}篇</a></div></section>`;return}
+ const e=T().ends[(v.t>=70?'t':'')+(v.p>=70?'p':'')||'n'],hard=CHAPTERS.map((_,i)=>[i,score(k,i)]).filter(([,o])=>o.t<0||o.p<0);
+ main.innerHTML=`<div class="hero small">${scenery()}<div class="in"><p class="src">${T().n}，你的結局</p><h1>${e[0]}</h1></div></div><p class="tale">${e[1]}</p>${teamView()}${k==='biz'?styleView(style(db.choice)):''}
+ ${hard.length?`<section><h2>這幾步付出了代價</h2><p class="lead">回去換一個做法，結局可能不同。</p><ul class="list">${hard.map(([i,o])=>`<li><h3><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇</a></h3><p>${o.a}</p></li>`).join('')}</ul></section>`:''}
+ <section><h2>換個領域，再讀一次兵法</h2><p class="lead">同樣十三句，角色和互動方式都不同。</p><div class="row">${rest.map(x=>`<button class="btn" data-go="${x}">${TRACKS[x].n}</button>`).join('')}<button class="btn alt" id="re">這個領域從頭再來</button></div><p class="saved" id="st"></p></section>${foot}`;
+ $$('[data-go]').forEach(b=>b.onclick=()=>{setTrack(b.dataset.go);save();location.hash='home'});
+ $('#re').onclick=ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次就重新開始';$('#st').textContent='只會清掉這個領域的作答，筆記和約定都會留著。';return}db[k==='biz'?'choice':k]={};save();location.hash=hashOf(k,0).slice(1)}}
 
-function scenes(){main.innerHTML=`<section><h1>遇到這種狀況，先做這一步</h1><ul class="list">${SCENES.map(s=>`<li><h2>${s.t}</h2><p>${s.first}</p>${refs(s.c)}</li>`).join('')}</ul></section>${foot}`}
+function scenes(){main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>遇到這種狀況，先做這一步</h1><ul class="list">${sceneList().map(s=>`<li><h2>${s.t}</h2><p>${s.first}</p>${refs(s.c)}</li>`).join('')}</ul></section>${foot}`;$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();scenes();$(`.tracks [data-track=${db.track}]`).focus()})}
 
 /* 決策卡 */
 const radio=(k,l,o)=>`<fieldset><legend>${l}</legend><div class="opts">${o.map(x=>`<label><input type="radio" name="${k}" value="${x}" ${draft[k]===x?'checked':''}><span>${x}</span></label>`).join('')}</div></fieldset>`;
@@ -123,7 +176,7 @@ const cite=(q,c)=>`<p class="quote">「${q}」${c}篇</p>`;
 function know(d){const a=d.me==='清楚',b=d.you==='清楚';if(!d.me||!d.you)return null;
  return a&&b?['知彼知己，百戰不殆','兩邊都清楚，可以往下走。']:a?['不知彼而知己，一勝一負','對方還看不清楚。先去問一個問題，再決定。']:b?['先回頭看自己','你了解對方，但還沒盤點自己的時間、能力和底線。原文沒有談這種情況，這是本 App 的提醒。']:['不知彼，不知己，每戰必殆','兩邊都不清楚。先蒐集資料，今天不急著決定。']}
 const STEPS=[
- ()=>`<h1>你正在面對什麼決定？</h1>${field('q','用一句話寫下來','例如：要不要換掉現在的合作廠商',1)}${cite('多算勝，少算不勝','始計')}`,
+ ()=>`<h1>你正在面對什麼決定？</h1>${field('q','用一句話寫下來',T().dq,1)}${cite('多算勝，少算不勝','始計')}`,
  ()=>`<h1>你掌握了多少？</h1>${radio('me','我清楚自己的條件和底線嗎？',['清楚','還不清楚'])}${radio('you','我清楚對方要什麼嗎？',['清楚','還不清楚'])}<div id="rd" aria-live="polite"></div>${field('need','對方最在意的是什麼？','例如：希望年底前確定')}`,
  ()=>`<h1>好處和壞處一起看</h1>${field('gain','這樣做，最大的好處','例如：每月省下兩天作業時間')}${field('harm','這樣做，最大的壞處','例如：同仁要重新學一套流程')}${cite('智者之慮，必雜於利害','九變')}`,
  ()=>`<h1>你現在的心情？</h1>${radio('mood','選一個最接近的',['平靜','著急','生氣','擔心'])}<div id="cool"></div>${cite('主不可以怒而興師，將不可以慍而致戰','火攻')}`,
@@ -163,36 +216,36 @@ function vresult(s,ok){const lo=Math.min(...s),all=s.every(x=>x===lo),idx=all?[]
 
 /* 紀錄 */
 const RES=['比預期好','和預期差不多','下次改做法'];
-function log(){const n=Object.keys(db.notes).map(Number).sort((a,b)=>a-b),any=db.pacts.length||count()||db.cards.length||db.virtues.length||n.length;
- main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀 ${count()}／13 篇。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
+function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i])=>db.notes[noteKey(k,i)]),any=db.pacts.length||total()||db.cards.length||db.virtues.length||n.length;
+ main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀篇數：${KEYS.map(k=>`${TRACKS[k].n} ${count(k)}`).join('、')}。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
  ${any?'':'<p style="margin-top:22px">還沒有紀錄。翻開第一篇，做第一個選擇。</p><div class="row"><a class="btn" href="#c1">翻開第一篇</a></div>'}
  ${style(db.choice)?styleView(style(db.choice)):''}
- ${db.pacts.length?`<section><h2>約定</h2><p class="lead">做到了 ${db.pacts.filter(p=>p.res==='做到了').length} 件。</p><ul class="list">${db.pacts.map((p,i)=>p.res?`<li><p class="src">${CHAPTERS[p.c].n}篇，${day(p.end)}</p><p>${CHAPTERS[p.c].acts[p.a]}</p><p><b>${esc(p.res)}</b></p></li>`:pactItem(p,i)).join('')}</ul></section>`:''}
+ ${db.pacts.length?`<section><h2>約定</h2><p class="lead">做到了 ${db.pacts.filter(p=>p.res==='做到了').length} 件。</p><ul class="list">${db.pacts.map((p,i)=>p.res?`<li><p class="src">${TRACKS[p.k].n}，${CHAPTERS[p.c].n}篇，${day(p.end)}</p><p>${lesson(p.k,p.c).acts[p.a]}</p><p><b>${esc(p.res)}</b></p></li>`:pactItem(p,i)).join('')}</ul></section>`:''}
  ${db.cards.length?`<section><h2>決策卡</h2><ul class="list">${db.cards.map((r,i)=>`<li class="rec"><p class="src">${day(r.t)}</p><h3>${esc(r.q)}</h3>${table(r)}<fieldset><legend>後來怎麼樣？</legend><div class="opts">${RES.map(x=>`<label><input type="radio" name="r${i}" data-i="${i}" value="${x}" ${r.res===x?'checked':''}><span>${x}</span></label>`).join('')}</div></fieldset><button class="link" data-del="${i}">刪除這張</button></li>`).join('')}</ul></section>`:''}
  ${db.virtues.length?`<section><h2>五德</h2><ul class="list">${db.virtues.map(v=>`<li><p class="src">${day(v.t)}</p><p>${v.s.map((x,i)=>`${VIRTUES[i].k} ${+x}`).join('　')}</p></li>`).join('')}</ul></section>`:''}
- ${n.length?`<section><h2>各篇筆記</h2><ul class="list">${n.map(i=>`<li class="rec"><h3><a href="#c${i+1}">${CHAPTERS[i].n}篇</a></h3><p class="src">${CHAPTERS[i].ask}</p><p style="white-space:pre-line">${esc(db.notes[i])}</p></li>`).join('')}</ul></section>`:''}
+ ${n.length?`<section><h2>各篇筆記</h2><ul class="list">${n.map(([k,i])=>`<li class="rec"><h3><a href="${hashOf(k,i)}">${TRACKS[k].n}，${CHAPTERS[i].n}篇</a></h3><p class="src">${lesson(k,i).ask}</p><p style="white-space:pre-line">${esc(db.notes[noteKey(k,i)])}</p></li>`).join('')}</ul></section>`:''}
  ${any?'<div class="row"><button class="btn alt" id="cp">複製全部文字</button><button class="btn alt" id="clr">全部刪除</button></div><p class="saved" id="st" role="status"></p>':''}
  <section><h2>換手機或怕弄丟</h2><p class="lead">把紀錄存成備份檔，在另一台裝置打開這一頁就能還原。檔案裡有你寫的內容，請收好。</p><div class="row">${any?'<button class="btn alt" id="bk1">存成備份檔</button>':''}<label class="btn alt filebtn">從備份還原<input type="file" id="fi" accept=".json,application/json"></label></div><div id="fr" role="status"></div></section></section>`;
  bindPacts(log);
  if($('#bk1'))$('#bk1').onclick=()=>{const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([JSON.stringify({app:KEY,...db})],{type:'application/json'}));a.download=`sunzi-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
  $('#fi').onchange=async e=>{const el=e.target,f=el.files[0],box=$('#fr');if(!f)return;let v=null;try{if(f.size<5e6)v=JSON.parse(await f.text())}catch(x){}el.value='';
   if(!v||v.app!==KEY){box.innerHTML='<p class="err">這不是本 App 的備份檔，沒有更動任何紀錄。</p>';return}
-  const n=clean(v);box.innerHTML=`<div class="read"><b>找到備份</b><p>已讀 ${Object.keys(n.choice).length} 篇、約定 ${n.pacts.length} 件、決策卡 ${n.cards.length} 張、筆記 ${Object.keys(n.notes).length} 則。${any?'還原後會取代現在的紀錄。':''}</p></div><div class="row"><button class="btn" id="fy">還原</button><button class="btn alt" id="fn">取消</button></div>`;
-  $('#fn').onclick=()=>box.innerHTML='';$('#fy').onclick=()=>{db=n;applyBig();const ok=save();log();$('#fr').innerHTML=`<p class="lead">${ok?'已還原。':FAIL}</p>`}};
+  const n=clean(v);box.innerHTML=`<div class="read"><b>找到備份</b><p>已讀 ${Object.keys(n.choice).length+Object.keys(n.edu).length+Object.values(n.ir).filter(x=>x.m!=null).length} 篇、約定 ${n.pacts.length} 件、決策卡 ${n.cards.length} 張、筆記 ${Object.keys(n.notes).length} 則。${any?'還原後會取代現在的紀錄。':''}</p></div><div class="row"><button class="btn" id="fy">還原</button><button class="btn alt" id="fn">取消</button></div>`;
+  $('#fn').onclick=()=>box.innerHTML='';$('#fy').onclick=()=>{db=n;setTrack(n.track);applyBig();const ok=save();log();$('#fr').innerHTML=`<p class="lead">${ok?'已還原。':FAIL}</p>`}};
  $$('[data-i]').forEach(e=>e.onchange=()=>{db.cards[e.dataset.i].res=e.value;say(save()?'已儲存':FAIL)});
  $$('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次就刪除';return}db.cards.splice(b.dataset.del,1);save();log();say('已刪除')});
  if(any){$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('#st').textContent='已複製，可以貼到文件裡。'}catch(e){$('#st').textContent='這個瀏覽器不允許複製，請直接選取文字。'}};
-  $('#clr').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次，全部刪除';return}db=EMPTY();save();log();say('已全部刪除')}}}
-function text(){return ['孫子兵法領導教戰守則：我的紀錄',...db.pacts.map(p=>`\n【約定】${CHAPTERS[p.c].n}篇：${CHAPTERS[p.c].acts[p.a]}\n${p.res||'進行中'}`),...db.cards.map(r=>[`\n【決策卡】${day(r.t)}\n${r.q}`,...rows(r).map(([a,b])=>`${a}：${b||'未填'}`),`結果：${r.res||'未填'}`].join('\n')),...db.virtues.map(v=>`\n【五德】${day(v.t)} `+v.s.map((x,i)=>VIRTUES[i].k+x).join('、')),...Object.keys(db.notes).map(i=>`\n【${CHAPTERS[i].n}篇】${CHAPTERS[i].ask}\n${db.notes[i]}`)].join('\n')}
+  $('#clr').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次，全部刪除';return}db={...EMPTY(),track:db.track,big:db.big};save();log();say('已全部刪除')}}}
+function text(){return ['孫子兵法領導教戰守則：我的紀錄',...db.pacts.map(p=>`\n【約定】${TRACKS[p.k].n} ${CHAPTERS[p.c].n}篇：${lesson(p.k,p.c).acts[p.a]}\n${p.res||'進行中'}`),...db.cards.map(r=>[`\n【決策卡】${day(r.t)}\n${r.q}`,...rows(r).map(([a,b])=>`${a}：${b||'未填'}`),`結果：${r.res||'未填'}`].join('\n')),...db.virtues.map(v=>`\n【五德】${day(v.t)} `+v.s.map((x,i)=>VIRTUES[i].k+x).join('、')),...KEYS.flatMap(k=>CHAPTERS.map((c,i)=>db.notes[noteKey(k,i)]?`\n【${TRACKS[k].n} ${c.n}篇】${lesson(k,i).ask}\n${db.notes[noteKey(k,i)]}`:'')).filter(Boolean)].join('\n')}
 
-function book(){main.innerHTML=`<section class="book"><h1>孫子兵法 領導教戰守則</h1><div class="row noprint" style="margin-bottom:24px"><button class="btn" id="pr">列印或存成 PDF</button></div>${CHAPTERS.map((c,i)=>`<article><h2>${NUM[i]}、${c.rule}<small>${c.n}篇</small></h2><p>「${c.q}。」「${c.q2}。」</p><p>${c.plain}</p><ul>${c.acts.map(a=>`<li>${a}</li>`).join('')}</ul><p><b>別用錯：</b>${c.warn}</p></article>`).join('')}</section>${foot}`;$('#pr').onclick=()=>print()}
+function book(){main.innerHTML=`<section class="book"><h1>孫子兵法 ${T().n}手冊</h1><div class="noprint" style="margin:18px 0 24px"><div class="tabbar">${tabs()}</div><div class="row"><button class="btn" id="pr">列印或存成 PDF</button></div></div>${CHAPTERS.map((c,i)=>{const l=lesson(db.track,i);return `<article><h2>${NUM[i]}、${l.rule}<small>${c.n}篇</small></h2><p>「${c.q}。」「${c.q2}。」</p><p>${c.plain}${l.link}</p><ul>${l.acts.map(a=>`<li>${a}</li>`).join('')}</ul><p><b>別用錯：</b>${l.warn}</p></article>`}).join('')}</section>${foot}`;$('#pr').onclick=()=>print();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();book();$(`.tracks [data-track=${db.track}]`).focus()})}
 
 function top_(){scrollTo(0,0);main.focus({preventScroll:true})}
 const PAGES={home,scenes,card,virtues,log,book,end};
-function route(first){clearInterval(timer);hush();peek=false;const h=location.hash.slice(1),m=h.match(/^c(\d+)$/),i=m?m[1]-1:-1;
+function route(first){clearInterval(timer);hush();peek='';const h=location.hash.slice(1),m=h.match(/^(c|ir|edu)(\d+)$/),i=m?m[2]-1:-1,k=m&&KEYS.find(x=>TRACKS[x].pre===m[1]);
  const name=CHAPTERS[i]||h==='end'?'home':PAGES[h]?h:'home';
- CHAPTERS[i]?chapter(i):h==='end'?end():PAGES[name]();
- document.title=(CHAPTERS[i]?CHAPTERS[i].n+'篇｜':'')+'孫子兵法 領導教戰守則';
+ CHAPTERS[i]?chapter(k,i):h==='end'?end():PAGES[name]();
+ document.title=(CHAPTERS[i]?CHAPTERS[i].n+'篇｜'+T().n+'｜':'')+'孫子兵法 領導教戰守則';
  $$('.bar a').forEach(a=>a.dataset.n===name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(first!==true)top_()}
 $('#skip').onclick=e=>{e.preventDefault();main.focus()};
