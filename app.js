@@ -136,9 +136,9 @@ function chapter(k,i){
  pactForm(k,i);bindTabs(i);bindCases();
  bindTools(()=>$$('#main [data-say]').filter(e=>e.offsetParent).map(e=>e.dataset.say||e.textContent))}
 // 真實案例：先看處境，選一邊，再看後來
-const caseKey=(k,i)=>k+i;
+const caseKey=(k,i)=>k+i,title=t=>t.split(/(?<=：)/).map(x=>`<span class="nb">${x}</span>`).join('');
 const caseBack=(k,i,list)=>{const c=CASES[k][i],v=db.cases[caseKey(k,i)];return `<div class="after2" tabindex="-1"><p class="mine">你選「${c.o[v]}」。${c.d===v?'當時也是這樣做。':`實際走的是「${c.o[c.d]}」。`}</p><p data-say>${c.r}</p><p data-say><b>${list?CHAPTERS[i].n+'篇的':''}本書解讀</b>${c.k}</p><p class="src">出處：${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p>${list?`<div class="refs"><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇：${lesson(k,i).rule}</a></div>`:''}</div>`};
-const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section',v=db.cases[caseKey(k,i)];return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><fieldset class="pick"><legend data-say>${c.q}</legend>${c.o.map((o,j)=>`<label><input type="radio" name="cs${k}${i}" data-cs="${i}" value="${j}" ${v===j?'checked':''}><span data-say>${o}</span></label>`).join('')}</fieldset><div data-back>${v==null?'':caseBack(k,i,list)}</div><a class="btn alt small team-go" href="#meet-${TRACKS[k].pre}${i+1}">帶團隊討論這個案例</a></${w}>`};
+const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section',v=db.cases[caseKey(k,i)];return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${title(c.t)}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><fieldset class="pick"><legend data-say>${c.q}</legend>${c.o.map((o,j)=>`<label><input type="radio" name="cs${k}${i}" data-cs="${i}" value="${j}" ${v===j?'checked':''}><span data-say>${o}</span></label>`).join('')}</fieldset><div data-back>${v==null?'':caseBack(k,i,list)}</div><a class="btn alt small team-go" href="#meet-${TRACKS[k].pre}${i+1}">帶團隊討論這個案例</a></${w}>`};
 const bindCases=list=>$$('[data-cs]').forEach(e=>e.onchange=()=>{hush();const i=+e.dataset.cs,k=db.track,b=e.closest('.case').querySelector('[data-back]');db.cases[caseKey(k,i)]=+e.value;const ok=save();b.innerHTML=caseBack(k,i,list);say('當時的決定，'+CASES[k][i].r+(ok?'':FAIL));$$('[data-cn]').forEach(x=>x.textContent=caseCount())});
 const caseCount=(k=db.track)=>CASES[k].filter((_,i)=>db.cases[caseKey(k,i)]!=null).length;
 let jump=-1;
@@ -232,8 +232,8 @@ function vresult(s,ok){const lo=Math.min(...s),all=s.every(x=>x===lo),idx=all?[]
 
 /* 紀錄 */
 const RES=['比預期好','和預期差不多','下次改做法'];
-function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i])=>db.notes[noteKey(k,i)]),any=db.pacts.length||total()||db.cards.length||db.virtues.length||n.length;
- main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀篇數：${KEYS.map(k=>`${TRACKS[k].n} ${count(k)}`).join('、')}。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
+function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i])=>db.notes[noteKey(k,i)]),any=db.pacts.length||total()||db.cards.length||db.virtues.length||n.length||Object.keys(db.cases).length;
+ main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀篇數：${KEYS.map(k=>`${TRACKS[k].n} ${count(k)}`).join('、')}。已判斷的真實案例：${Object.keys(db.cases).length} 個。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
  ${any?'':`<p style="margin-top:22px">還沒有紀錄。翻開第一篇，做第一個選擇。</p><div class="row"><a class="btn" href="${hashOf(db.track,0)}">翻開第一篇</a></div>`}
  ${style(db.choice)?styleView(style(db.choice)):''}${insight('ir')}${insight('edu')}
  ${db.pacts.length?`<section><h2>約定</h2><p class="lead">做到了 ${db.pacts.filter(p=>p.res==='做到了').length} 件。</p><ul class="list">${db.pacts.map((p,i)=>p.res?`<li><p class="src">${TRACKS[p.k].n}，${CHAPTERS[p.c].n}篇，${day(p.end)}</p><p>${lesson(p.k,p.c).acts[p.a]}</p><p><b>${esc(p.res)}</b></p></li>`:pactItem(p,i)).join('')}</ul></section>`:''}
@@ -264,7 +264,7 @@ function meet(k,i){if(!mt||mt.k!==k||mt.i!==i)mt={k,i,s:0,v:[0,0],do:'',who:''};
  ()=>`<p class="big">${c.q}</p>${c.o.map((o,j)=>`<div class="vote"><p>${o}</p><div><button class="btn alt small" data-v="${j}" data-d="-1" aria-label="減一票：${o}">−</button><output>${mt.v[j]}</output><button class="btn small" data-v="${j}" data-d="1" aria-label="加一票：${o}">＋</button></div></div>`).join('')}<p class="tip">舉手表決，不能棄權。先請人數較少的一方說理由。</p>`,
  ()=>`<p class="mine2">實際走的是「${c.o[c.d]}」${n?`，我們有 ${mt.v[c.d]}／${n} 人這樣選`:''}。</p><p class="big">${c.r}</p><p class="tip">討論：當時有哪些條件，和我們現在不一樣？</p><p class="src">出處：${c.src.map(([a,u])=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join('、')}</p>`,
  ()=>`<p class="mq">「${ch.q}」</p><p class="big">${c.k}</p><p class="tip">討論：${l.ask}</p><label for="md">我們決定先做的一件事</label><input type="text" id="md" value="${esc(mt.do)}" placeholder="${l.acts.at(-1)}"><label for="mw">誰負責，什麼時候回報</label><input type="text" id="mw" value="${esc(mt.who)}" placeholder="例如：業務部，下週一會議"><div class="row"><button class="btn" id="mc">複製討論紀錄</button></div><p class="saved" id="st" role="status"></p>`][mt.s]();
- main.innerHTML=`<section class="meet"><p class="src">${TRACKS[k].n}，${ch.n}篇，帶團隊討論</p><h1>${c.t}</h1><p class="src">${c.w}</p><ol class="mstep">${names.map((x,j)=>`<li ${j===mt.s?'aria-current="step"':''}>${x}</li>`).join('')}</ol>${body}<div class="row mnav">${mt.s?'<button class="btn alt" id="mb">上一步</button>':'<a class="btn alt" href="#cases">離開</a>'}${mt.s<3?`<button class="btn" id="mn">${names[mt.s+1]}</button>`:'<a class="btn alt" href="#cases">選下一個案例</a>'}</div></section>`;
+ main.innerHTML=`<section class="meet"><p class="src">${TRACKS[k].n}，${ch.n}篇，帶團隊討論</p><h1>${title(c.t)}</h1><p class="src">${c.w}</p><ol class="mstep">${names.map((x,j)=>`<li ${j===mt.s?'aria-current="step"':''}>${x}</li>`).join('')}</ol>${body}<div class="row mnav">${mt.s?'<button class="btn alt" id="mb">上一步</button>':'<a class="btn alt" href="#cases">離開</a>'}${mt.s<3?`<button class="btn" id="mn">${names[mt.s+1]}</button>`:'<a class="btn alt" href="#cases">選下一個案例</a>'}</div></section>`;
  const go=d=>{mt.s+=d;meet(k,i);top_()};if($('#mb'))$('#mb').onclick=()=>go(-1);if($('#mn'))$('#mn').onclick=()=>go(1);
  $$('[data-v]').forEach(b=>b.onclick=()=>{const j=b.dataset.v;mt.v[j]=Math.max(0,Math.min(999,mt.v[j]+ +b.dataset.d));b.parentNode.querySelector('output').textContent=mt.v[j]});
  if($('#mc')){$('#md').oninput=e=>mt.do=e.target.value;$('#mw').oninput=e=>mt.who=e.target.value;
@@ -287,3 +287,6 @@ addEventListener('hashchange',route);route(true);
 (async()=>{if(!location.protocol.startsWith('http'))return;let busy=false;['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>busy=true,{once:true}));
  try{const ver=t=>(t.match(/app\.js\?v=(\d+)/)||[])[1],now=ver(document.documentElement.innerHTML),r=await fetch(location.pathname,{cache:'reload'}),v=r.ok&&ver(await r.text());
   if(v&&now&&v!==now&&!busy&&sessionStorage.getItem('sz-v')!==v){sessionStorage.setItem('sz-v',v);location.reload()}}catch(e){}})();
+
+/* 離線也能讀：第一次打開後，把檔案留在裝置上 */
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
