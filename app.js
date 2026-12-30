@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='sunzi-leadership-v1',EMPTY=()=>({ver:2,track:'biz',notes:{},choice:{},ir:{},edu:{},review:{},pacts:[],cards:[],virtues:[],big:false});
+const KEY='sunzi-leadership-v1',EMPTY=()=>({ver:2,track:'biz',notes:{},choice:{},ir:{},edu:{},cases:{},review:{},pacts:[],cards:[],virtues:[],big:false});
 const DAY=864e5,GAP=[1,3,7,21,60];
 let canSave=true,timer=0,draft=null,step=0;
 // 讀進來的資料（含備份檔）一律先檢查，壞掉的項目略過。
@@ -15,6 +15,7 @@ function clean(v){const d=EMPTY();if(!v||typeof v!=='object')return d;
   if(typeof o==='string'&&/^[012]{3}$/.test(o)&&new Set(o).size===3)d.edu[i]=o;
   if(same&&int(v.choice?.[i],3))d.choice[i]=v.choice[i];
   if(r&&num(r.due)&&int(r.n,GAP.length+1))d.review[i]={n:r.n,due:r.due};else if(d.choice[i]!=null||d.edu[i]||d.ir[i])d.review[i]={n:0,due:Date.now()+DAY}}
+ ['biz','ir','edu'].forEach(k=>{for(let i=0;i<13;i++)if(int(v.cases?.[k+i],2))d.cases[k+i]=v.cases[k+i]});
  d.pacts=arr(v.pacts).map(p=>({...p,k:['ir','edu'].includes(p.k)?p.k:'biz'})).filter(p=>int(p.c,13)&&int(p.a,p.k==='biz'?5:2)&&num(p.due)).map(p=>({k:p.k,c:p.c,a:p.a,t:num(p.t)?p.t:p.due,due:p.due,...(str(p.res)?{res:str(p.res),end:num(p.end)?p.end:p.due}:{})}));
  d.cards=arr(v.cards).filter(r=>num(r.t)).map(r=>{const o={t:r.t};['q','me','you','need','gain','harm','mood','act','when','res'].forEach(k=>{if(str(r[k]))o[k]=str(r[k])});return o});
  d.virtues=arr(v.virtues).filter(x=>num(x.t)&&Array.isArray(x.s)&&x.s.length===5&&x.s.every(n=>int(n,11))).map(x=>({t:x.t,s:x.s}));
@@ -130,10 +131,13 @@ function chapter(k,i){
  $('#note').oninput=e=>{const v=e.target.value;v.trim()?db.notes[nk]=v:delete db.notes[nk];$('#st').textContent=save()?'已存在這個瀏覽器':FAIL};
  pactForm(k,i);bindTabs(i);bindCases();
  bindTools(()=>$$('#main [data-say]').filter(e=>e.offsetParent).map(e=>e.dataset.say||e.textContent))}
-// 真實案例：先看處境和問題，按了才看後來
-const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section';return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><p class="ask1" data-say>${c.q}</p><button type="button" class="btn small" data-case>看當時怎麼決定</button><div class="after2" tabindex="-1" hidden><p data-say>${c.r}</p><p data-say><b>${list?CHAPTERS[i].n+'篇的':''}本書解讀</b>${c.k}</p><p class="src">出處：${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p>${list?`<div class="refs"><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇：${lesson(k,i).rule}</a></div>`:''}</div></${w}>`};
-const bindCases=()=>$$('[data-case]').forEach(b=>b.onclick=()=>{const d=b.nextElementSibling;d.hidden=false;b.hidden=true;d.focus({preventScroll:true})});
-function cases(){const t=T();main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>${t.n}：十三個真實案例</h1><p class="lead">先讀處境，自己判斷，再看當時怎麼決定。每個案例都附出處，多數是英文。</p><ul class="list">${CHAPTERS.map((_,i)=>caseView(db.track,i,1)).join('')}</ul></section>${foot}`;bindCases();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();cases();$(`.tracks [data-track=${db.track}]`).focus()})}
+// 真實案例：先看處境，選一邊，再看後來
+const caseKey=(k,i)=>k+i;
+const caseBack=(k,i,list)=>{const c=CASES[k][i],v=db.cases[caseKey(k,i)];return `<div class="after2" tabindex="-1"><p class="mine">你選「${c.o[v]}」。${c.d===v?'當時也是這樣做。':`實際走的是「${c.o[c.d]}」。`}</p><p data-say>${c.r}</p><p data-say><b>${list?CHAPTERS[i].n+'篇的':''}本書解讀</b>${c.k}</p><p class="src">出處：${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p>${list?`<div class="refs"><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇：${lesson(k,i).rule}</a></div>`:''}</div>`};
+const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section',v=db.cases[caseKey(k,i)];return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><fieldset class="pick"><legend data-say>${c.q}</legend>${c.o.map((o,j)=>`<label><input type="radio" name="cs${k}${i}" data-cs="${i}" value="${j}" ${v===j?'checked':''}><span data-say>${o}</span></label>`).join('')}</fieldset><div data-back>${v==null?'':caseBack(k,i,list)}</div></${w}>`};
+const bindCases=list=>$$('[data-cs]').forEach(e=>e.onchange=()=>{hush();const i=+e.dataset.cs,k=db.track,b=e.closest('.case').querySelector('[data-back]');db.cases[caseKey(k,i)]=+e.value;const ok=save();b.innerHTML=caseBack(k,i,list);say('當時的決定，'+CASES[k][i].r+(ok?'':FAIL));$$('[data-cn]').forEach(x=>x.textContent=caseCount())});
+const caseCount=(k=db.track)=>CASES[k].filter((_,i)=>db.cases[caseKey(k,i)]!=null).length;
+function cases(){const t=T();main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>${t.n}：十三個真實案例</h1><p class="lead">先讀處境，選一邊，再看當時怎麼決定。當時的決定不一定對，有些正是教訓。已判斷 <span data-cn>${caseCount()}</span>／13 個。</p><ul class="list">${CHAPTERS.map((_,i)=>caseView(db.track,i,1)).join('')}</ul></section>${foot}`;bindCases(1);$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();cases();$(`.tracks [data-track=${db.track}]`).focus()})}
 const delta=o=>`<p class="delta">${[[T().m[0],o.t],[T().m[1],o.p]].map(([l,n])=>`<span class="${n<0?'dn':n?'up':''}">${l}${n>0?'上升':n<0?(n<-1?'大幅下降':'下降'):'不變'}</span>`).join('')}</p>${teamView()}`;
 const picks=(name,arr,sel)=>arr.map((a,j)=>`<label><input type="radio" name="${name}" value="${j}" ${sel===j?'checked':''}><span data-say>${a}</span></label>`).join('');
 const STAGE={
