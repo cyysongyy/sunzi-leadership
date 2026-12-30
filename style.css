@@ -1,7 +1,7 @@
-@font-face{font-family:SzKai;src:url(kai.woff2?v=2026123002) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSerif;src:url(serif.woff2?v=2026123002) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans.woff2?v=2026123002) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:SzSans;src:url(sans-bold.woff2?v=2026123002) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzKai;src:url(kai.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSerif;src:url(serif.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans.woff2?v=2026123003) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:SzSans;src:url(sans-bold.woff2?v=2026123003) format('woff2');font-weight:700;font-display:swap}
 /* 三個領域各有一組墨色，朱紅是共用的印泥色 */
 :root{--deep:#123a2f;--mid:#24594a;--mist:#7fae9c;--gold:#b88a2b;--lite:#ecd08a;--kai:SzKai,var(--serif);--ink:#1c2521;--ink2:#4c5751;--paper:#f6f1e2;--card:#fffcf3;--line:#d9cfb4;--field:#717d76;--cord:#a4342a;--slip:#d9cb9c;--slip2:#b9a873;--pale:#f3f1e4;
 --serif:SzSerif,'Noto Serif TC','Songti TC','PMingLiU',serif;--sans:SzSans,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
@@ -104,6 +104,10 @@ section h1{font-size:clamp(1.6rem,6.6vw,2.2rem)}
 .after{margin-top:30px}.plain{margin-top:14px}
 .rulebox{display:flex;gap:16px;align-items:center;margin-top:28px;font:700 1.35rem/1.6 var(--serif)}
 .warn{background:var(--grain) #f0ddd4;color:#35201a;border-radius:6px;padding:18px 20px;margin-top:36px}.warn h2{font-size:1.1rem;color:#7d271c}
+.case{margin-top:36px;border:1px solid #b9a873;border-top:4px solid #a5372a;border-radius:6px;padding:18px 20px}
+.case h2:not(.sr),.case h3{font:700 1.3rem/1.5 var(--serif);margin:6px 0 2px}
+.case .tag{display:inline-block;background:#a5372a;color:#fff;font-weight:700;font-size:.9rem;padding:2px 10px;border-radius:4px}
+.case .ask1{margin:12px 0;font:700 1.08rem/1.8 var(--serif)}.case p+p{margin-top:10px}.after2{outline:none}.after2 p b{display:block}.case [hidden]{display:none!important}.list>.case{margin-top:22px;padding:18px 20px;border:1px solid #b9a873;border-top:4px solid #a5372a}
 .cross .refs a{display:block;width:100%}
 label,.lab{display:block;font-weight:700;margin-top:20px}
 textarea,input[type=text]{width:100%;margin-top:8px;padding:12px 14px;border:1.5px solid var(--field);border-radius:5px;background:var(--card)}
