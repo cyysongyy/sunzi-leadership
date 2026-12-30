@@ -76,9 +76,9 @@ function home(){
  ${dueList().length?'<section id="qz"></section>':''}
  ${ad.length?`<section><h2>接下來適合你的</h2><ul class="list">${ad.map(x=>`<li><p>${x.why}</p>${refs([x.c])}</li>`).join('')}</ul></section>`:''}
  ${askBox()}
- <section class="today"><h2>今天的守則</h2><p class="say">${lesson(db.track,i).rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p></section>
+ <section class="today"><h2>今天的守則</h2><p class="say">${lesson(db.track,i).rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p><a class="btn alt small" href="#cases" id="tc">今天的案例：${CASES[db.track][i].t.split('：')[0]}</a></section>
  <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#virtues">${icon('idea')}五德自評</a><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
- if(db.moved){delete db.moved;save()}bindTabs();bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
+ if(db.moved){delete db.moved;save()}bindTabs();$('#tc').onclick=()=>{jump=i};bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
 
 /* 溫習：隔一天、三天、七天、二十一天、六十天再問一次 */
 const dueList=()=>Object.keys(db.review).map(Number).filter(i=>read(i)&&midnight(db.review[i].due)<=midnight(Date.now())).sort((a,b)=>db.review[a].due-db.review[b].due);
@@ -97,6 +97,10 @@ function advice(){const out=[],add=(c,why)=>{if(!kept(c)&&!out.some(x=>x.c===c))
  if(r&&r.me==='清楚'&&r.you==='還不清楚')add(12,'你做決定時還不清楚對方要什麼，這篇談怎麼問到實情。');
  if(s)add(s.c,`你在故事裡的習慣是「${s.n}」，這篇剛好補這一塊。`);
  return out.slice(0,2)}
+// 國際關係看判讀，教育領導看第一步：滿三篇才顯示
+function insight(k){const L=CHAPTERS.map((_,i)=>i).filter(i=>readIn(k,i));if(k==='biz'||L.length<3)return '';
+ const ok=k==='ir'?i=>db.ir[i].g===IR[i].ok:i=>db.edu[i][0]===EDU[i].best[0],miss=L.filter(i=>!ok(i)),n=L.length-miss.length;
+ return `<section><h2>${k==='ir'?'你怎麼讀對方':'你先做哪一步'}</h2><p class="habit">${k==='ir'?`${L.length} 次判讀，讀對 ${n} 次`:`${L.length} 篇裡，${n} 篇的第一步和本書建議相同`}</p>${miss.length?`<p class="lead">${k==='ir'?'這幾次對方在意的是別的事：':'這幾篇的第一步不同，可以回去比較理由：'}</p><ul class="list">${miss.slice(0,4).map(i=>`<li><h3><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇</a></h3><p>${k==='ir'?`你猜「${IR[i].g[db.ir[i].g]}」，比較接近的是「${IR[i].g[IR[i].ok]}」。`:`你先做「${EDU[i].st[db.edu[i][0]].a}」，本書建議先做「${EDU[i].st[EDU[i].best[0]].a}」。`}</p></li>`).join('')}</ul>`:''}<p class="src">只根據你在模擬情境裡的作答。</p></section>`}
 const styleView=s=>`<section><h2>你在故事裡的帶人習慣</h2><p class="habit">${s.n}</p><p class="lead">你選過的 ${s.k} 篇裡，有 ${s.times} 篇是這樣做。</p><dl><div><dt>好處</dt><dd>${s.g}</dd></div><div><dt>要留意</dt><dd>${s.x}</dd></div><div><dt>可以試試</dt><dd>${s.do}</dd></div></dl><p class="src">只根據故事裡的選擇，不是性格測驗。繼續讀會跟著改變。</p></section>`;
 const askBox=()=>`<section class="ask"><h2>${icon('idea')}<label for="aq">${T().askT}</label></h2><form id="af"><textarea id="aq" placeholder="${T().eg}"></textarea><div class="row"><button class="btn">幫我找做法</button></div></form><div id="ar" tabindex="-1"></div></section>`;
 function bindAsk(){$('#af').onsubmit=e=>{e.preventDefault();const q=$('#aq').value.trim(),b=$('#ar');if(!q){b.innerHTML='<p class="err">先寫一句話，再幫你找。</p>';$('#aq').focus();return}
@@ -134,10 +138,11 @@ function chapter(k,i){
 // 真實案例：先看處境，選一邊，再看後來
 const caseKey=(k,i)=>k+i;
 const caseBack=(k,i,list)=>{const c=CASES[k][i],v=db.cases[caseKey(k,i)];return `<div class="after2" tabindex="-1"><p class="mine">你選「${c.o[v]}」。${c.d===v?'當時也是這樣做。':`實際走的是「${c.o[c.d]}」。`}</p><p data-say>${c.r}</p><p data-say><b>${list?CHAPTERS[i].n+'篇的':''}本書解讀</b>${c.k}</p><p class="src">出處：${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p>${list?`<div class="refs"><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇：${lesson(k,i).rule}</a></div>`:''}</div>`};
-const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section',v=db.cases[caseKey(k,i)];return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><fieldset class="pick"><legend data-say>${c.q}</legend>${c.o.map((o,j)=>`<label><input type="radio" name="cs${k}${i}" data-cs="${i}" value="${j}" ${v===j?'checked':''}><span data-say>${o}</span></label>`).join('')}</fieldset><div data-back>${v==null?'':caseBack(k,i,list)}</div></${w}>`};
+const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section',v=db.cases[caseKey(k,i)];return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><fieldset class="pick"><legend data-say>${c.q}</legend>${c.o.map((o,j)=>`<label><input type="radio" name="cs${k}${i}" data-cs="${i}" value="${j}" ${v===j?'checked':''}><span data-say>${o}</span></label>`).join('')}</fieldset><div data-back>${v==null?'':caseBack(k,i,list)}</div><a class="btn alt small team-go" href="#meet-${TRACKS[k].pre}${i+1}">帶團隊討論這個案例</a></${w}>`};
 const bindCases=list=>$$('[data-cs]').forEach(e=>e.onchange=()=>{hush();const i=+e.dataset.cs,k=db.track,b=e.closest('.case').querySelector('[data-back]');db.cases[caseKey(k,i)]=+e.value;const ok=save();b.innerHTML=caseBack(k,i,list);say('當時的決定，'+CASES[k][i].r+(ok?'':FAIL));$$('[data-cn]').forEach(x=>x.textContent=caseCount())});
 const caseCount=(k=db.track)=>CASES[k].filter((_,i)=>db.cases[caseKey(k,i)]!=null).length;
-function cases(){const t=T();main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>${t.n}：十三個真實案例</h1><p class="lead">先讀處境，選一邊，再看當時怎麼決定。當時的決定不一定對，有些正是教訓。已判斷 <span data-cn>${caseCount()}</span>／13 個。</p><ul class="list">${CHAPTERS.map((_,i)=>caseView(db.track,i,1)).join('')}</ul></section>${foot}`;bindCases(1);$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();cases();$(`.tracks [data-track=${db.track}]`).focus()})}
+let jump=-1;
+function cases(){const t=T();main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>${t.n}：十三個真實案例</h1><p class="lead">先讀處境，選一邊，再看當時怎麼決定。當時的決定不一定對，有些正是教訓。已判斷 <span data-cn>${caseCount()}</span>／13 個。</p><p class="lead">開會時可以按「帶團隊討論」，投影給大家看：讀處境、舉手表決、看後來、決定一件事，大約十五分鐘。</p><ul class="list">${CHAPTERS.map((_,i)=>caseView(db.track,i,1)).join('')}</ul></section>${foot}`;bindCases(1);if(jump>=0){const e=$$('.list>.case')[jump];jump=-1;setTimeout(()=>e.scrollIntoView(),0)}$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();cases();$(`.tracks [data-track=${db.track}]`).focus()})}
 const delta=o=>`<p class="delta">${[[T().m[0],o.t],[T().m[1],o.p]].map(([l,n])=>`<span class="${n<0?'dn':n?'up':''}">${l}${n>0?'上升':n<0?(n<-1?'大幅下降':'下降'):'不變'}</span>`).join('')}</p>${teamView()}`;
 const picks=(name,arr,sel)=>arr.map((a,j)=>`<label><input type="radio" name="${name}" value="${j}" ${sel===j?'checked':''}><span data-say>${a}</span></label>`).join('');
 const STAGE={
@@ -172,7 +177,7 @@ function pactForm(k,i){const b=$('#pact'),acts=lesson(k,i).acts,cur=db.pacts.fin
 function end(){const n=next(),v=team(),k=db.track,rest=KEYS.filter(x=>x!==k);
  if(n>=0){main.innerHTML=`<section><p class="src">${T().n}</p><h1>結局還沒寫完</h1><p class="lead">十三篇都作答過，才會看到你的結局。還差 ${13-count()} 篇。</p><div class="row"><a class="btn" href="${hashOf(k,n)}">繼續：${CHAPTERS[n].n}篇</a></div></section>`;return}
  const e=T().ends[(v.t>=70?'t':'')+(v.p>=70?'p':'')||'n'],hard=CHAPTERS.map((_,i)=>[i,score(k,i)]).filter(([,o])=>o.t<0||o.p<0);
- main.innerHTML=`<div class="hero small">${scenery()}<div class="in"><p class="src">${T().n}，你的結局</p><h1>${e[0]}</h1></div></div><p class="tale">${e[1]}</p>${teamView()}${k==='biz'?styleView(style(db.choice)):''}
+ main.innerHTML=`<div class="hero small">${scenery()}<div class="in"><p class="src">${T().n}，你的結局</p><h1>${e[0]}</h1></div></div><p class="tale">${e[1]}</p>${teamView()}${k==='biz'?styleView(style(db.choice)):insight(k)}
  ${hard.length?`<section><h2>這幾步付出了代價</h2><p class="lead">回去換一個做法，結局可能不同。</p><ul class="list">${hard.map(([i,o])=>`<li><h3><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇</a></h3><p>${o.a}</p></li>`).join('')}</ul></section>`:''}
  <section><h2>換個領域，再讀一次兵法</h2><p class="lead">同樣十三句，角色和互動方式都不同。</p><div class="row">${rest.map(x=>`<button class="btn" data-go="${x}">${TRACKS[x].n}</button>`).join('')}<button class="btn alt" id="re">這個領域從頭再來</button></div><p class="saved" id="st"></p></section>${foot}`;
  $$('[data-go]').forEach(b=>b.onclick=()=>{setTrack(b.dataset.go);save();location.hash='home'});
@@ -230,7 +235,7 @@ const RES=['比預期好','和預期差不多','下次改做法'];
 function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i])=>db.notes[noteKey(k,i)]),any=db.pacts.length||total()||db.cards.length||db.virtues.length||n.length;
  main.innerHTML=`<section><h1>我的紀錄</h1><p class="lead">已讀篇數：${KEYS.map(k=>`${TRACKS[k].n} ${count(k)}`).join('、')}。內容只存在這個瀏覽器，清除瀏覽資料就會消失。共用裝置請記得刪除。</p>
  ${any?'':`<p style="margin-top:22px">還沒有紀錄。翻開第一篇，做第一個選擇。</p><div class="row"><a class="btn" href="${hashOf(db.track,0)}">翻開第一篇</a></div>`}
- ${style(db.choice)?styleView(style(db.choice)):''}
+ ${style(db.choice)?styleView(style(db.choice)):''}${insight('ir')}${insight('edu')}
  ${db.pacts.length?`<section><h2>約定</h2><p class="lead">做到了 ${db.pacts.filter(p=>p.res==='做到了').length} 件。</p><ul class="list">${db.pacts.map((p,i)=>p.res?`<li><p class="src">${TRACKS[p.k].n}，${CHAPTERS[p.c].n}篇，${day(p.end)}</p><p>${lesson(p.k,p.c).acts[p.a]}</p><p><b>${esc(p.res)}</b></p></li>`:pactItem(p,i)).join('')}</ul></section>`:''}
  ${db.cards.length?`<section><h2>決策卡</h2><ul class="list">${db.cards.map((r,i)=>`<li class="rec"><p class="src">${day(r.t)}</p><h3>${esc(r.q)}</h3>${table(r)}<fieldset><legend>後來怎麼樣？</legend><div class="opts">${RES.map(x=>`<label><input type="radio" name="r${i}" data-i="${i}" value="${x}" ${r.res===x?'checked':''}><span>${x}</span></label>`).join('')}</div></fieldset><button class="link" data-del="${i}">刪除這張</button></li>`).join('')}</ul></section>`:''}
  ${db.virtues.length?`<section><h2>五德</h2><ul class="list">${db.virtues.map(v=>`<li><p class="src">${day(v.t)}</p><p>${v.s.map((x,i)=>`${VIRTUES[i].k} ${+x}`).join('　')}</p></li>`).join('')}</ul></section>`:''}
@@ -251,10 +256,26 @@ function text(){return ['孫子兵法領導教戰守則：我的紀錄',...db.pa
 
 function book(){main.innerHTML=`<section class="book"><h1>孫子兵法 ${T().n}手冊</h1><div class="noprint" style="margin:18px 0 24px"><div class="tabbar">${tabs()}</div><div class="row"><button class="btn" id="pr">列印或存成 PDF</button></div></div>${CHAPTERS.map((c,i)=>{const l=lesson(db.track,i);return `<article><h2>${NUM[i]}、${l.rule}<small>${c.n}篇</small></h2><p>「${c.q}。」「${c.q2}。」</p><p>${c.plain}${l.link}</p><ul>${l.acts.map(a=>`<li>${a}</li>`).join('')}</ul><p><b>別用錯：</b>${l.warn}</p><p><b>真實案例，${CASES[db.track][i].t}：</b>${CASES[db.track][i].r}${CASES[db.track][i].k}<br><small>出處：${CASES[db.track][i].src.map(x=>x[0]).join('、')}</small></p></article>`}).join('')}</section>${foot}`;$('#pr').onclick=()=>print();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();book();$(`.tracks [data-track=${db.track}]`).focus()})}
 
+/* 帶團隊討論：投影用，四步走完一個真實案例。票數和決議不儲存 */
+let mt=null;
+function meet(k,i){if(!mt||mt.k!==k||mt.i!==i)mt={k,i,s:0,v:[0,0],do:'',who:''};setTrack(k);save();
+ const c=CASES[k][i],ch=CHAPTERS[i],l=lesson(k,i),n=mt.v[0]+mt.v[1],names=['讀處境','表決','看後來','回到我們'];
+ const body=[()=>`<p class="big">${c.s}</p><p class="tip">請一位同仁念出來。先不要討論，也不要查答案。</p>`,
+ ()=>`<p class="big">${c.q}</p>${c.o.map((o,j)=>`<div class="vote"><p>${o}</p><div><button class="btn alt small" data-v="${j}" data-d="-1" aria-label="減一票：${o}">−</button><output>${mt.v[j]}</output><button class="btn small" data-v="${j}" data-d="1" aria-label="加一票：${o}">＋</button></div></div>`).join('')}<p class="tip">舉手表決，不能棄權。先請人數較少的一方說理由。</p>`,
+ ()=>`<p class="mine2">實際走的是「${c.o[c.d]}」${n?`，我們有 ${mt.v[c.d]}／${n} 人這樣選`:''}。</p><p class="big">${c.r}</p><p class="tip">討論：當時有哪些條件，和我們現在不一樣？</p><p class="src">出處：${c.src.map(([a,u])=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join('、')}</p>`,
+ ()=>`<p class="mq">「${ch.q}」</p><p class="big">${c.k}</p><p class="tip">討論：${l.ask}</p><label for="md">我們決定先做的一件事</label><input type="text" id="md" value="${esc(mt.do)}" placeholder="${l.acts.at(-1)}"><label for="mw">誰負責，什麼時候回報</label><input type="text" id="mw" value="${esc(mt.who)}" placeholder="例如：業務部，下週一會議"><div class="row"><button class="btn" id="mc">複製討論紀錄</button></div><p class="saved" id="st" role="status"></p>`][mt.s]();
+ main.innerHTML=`<section class="meet"><p class="src">${TRACKS[k].n}，${ch.n}篇，帶團隊討論</p><h1>${c.t}</h1><p class="src">${c.w}</p><ol class="mstep">${names.map((x,j)=>`<li ${j===mt.s?'aria-current="step"':''}>${x}</li>`).join('')}</ol>${body}<div class="row mnav">${mt.s?'<button class="btn alt" id="mb">上一步</button>':'<a class="btn alt" href="#cases">離開</a>'}${mt.s<3?`<button class="btn" id="mn">${names[mt.s+1]}</button>`:'<a class="btn alt" href="#cases">選下一個案例</a>'}</div></section>`;
+ const go=d=>{mt.s+=d;meet(k,i);top_()};if($('#mb'))$('#mb').onclick=()=>go(-1);if($('#mn'))$('#mn').onclick=()=>go(1);
+ $$('[data-v]').forEach(b=>b.onclick=()=>{const j=b.dataset.v;mt.v[j]=Math.max(0,Math.min(999,mt.v[j]+ +b.dataset.d));b.parentNode.querySelector('output').textContent=mt.v[j]});
+ if($('#mc')){$('#md').oninput=e=>mt.do=e.target.value;$('#mw').oninput=e=>mt.who=e.target.value;
+  $('#mc').onclick=async()=>{const x=[`團隊討論紀錄，${day(Date.now())}`,`案例：${c.t}（${c.w}）`,`問題：${c.q}`,...c.o.map((o,j)=>`${o}：${mt.v[j]} 票`),`實際走的是：${c.o[c.d]}`,`守則：${l.rule}（${ch.n}篇）`,`我們決定：${mt.do||'未填'}`,`負責與回報：${mt.who||'未填'}`,`出處：${c.src.map(s=>s[0]+' '+s[1]).join('；')}`].join('\n');
+   try{await navigator.clipboard.writeText(x);$('#st').textContent='已複製，可以貼到會議紀錄。'}catch(e){$('#st').innerHTML='這個瀏覽器不允許複製，請直接選取下面的文字。<textarea readonly rows="9"></textarea>';$('#st textarea').value=x}}}}
+
 function top_(){scrollTo(0,0);main.focus({preventScroll:true})}
 const PAGES={home,cases,scenes,card,virtues,log,book,end};
-function route(first){clearInterval(timer);hush();peek='';const h=location.hash.slice(1),m=h.match(/^(c|ir|edu)(\d+)$/),i=m?m[2]-1:-1,k=m&&KEYS.find(x=>TRACKS[x].pre===m[1]);
+function route(first){clearInterval(timer);hush();peek='';const h=location.hash.slice(1),mm=h.match(/^meet-(c|ir|edu)(\d+)$/),m=h.match(/^(c|ir|edu)(\d+)$/),i=m?m[2]-1:-1,k=m&&KEYS.find(x=>TRACKS[x].pre===m[1]);
  const name=CHAPTERS[i]||h==='end'?'home':PAGES[h]?h:'home';
+ if(mm&&CHAPTERS[mm[2]-1]){meet(KEYS.find(x=>TRACKS[x].pre===mm[1]),mm[2]-1);document.title='帶團隊討論｜孫子兵法 領導教戰守則';$$('.bar a').forEach(a=>a.dataset.n==='cases'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(first!==true)top_();return}
  CHAPTERS[i]?chapter(k,i):h==='end'?end():PAGES[name]();
  document.title=(CHAPTERS[i]?CHAPTERS[i].n+'篇｜'+T().n+'｜':'')+'孫子兵法 領導教戰守則';
  $$('.bar a').forEach(a=>a.dataset.n===name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
