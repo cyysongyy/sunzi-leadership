@@ -1,19 +1,21 @@
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='sunzi-leadership-v1',EMPTY=()=>({track:'biz',notes:{},choice:{},ir:{},edu:{},review:{},pacts:[],cards:[],virtues:[],big:false});
+const KEY='sunzi-leadership-v1',EMPTY=()=>({ver:2,track:'biz',notes:{},choice:{},ir:{},edu:{},review:{},pacts:[],cards:[],virtues:[],big:false});
 const DAY=864e5,GAP=[1,3,7,21,60];
 let canSave=true,timer=0,draft=null,step=0;
 // 讀進來的資料（含備份檔）一律先檢查，壞掉的項目略過。
 function clean(v){const d=EMPTY();if(!v||typeof v!=='object')return d;
  const arr=x=>Array.isArray(x)?x.filter(y=>y&&typeof y==='object'):[],num=x=>Number.isFinite(x)&&Math.abs(x)<8e15,int=(x,n)=>Number.isInteger(x)&&x>=0&&x<n,str=x=>typeof x==='string'?x.slice(0,5000):'';
  if(['biz','ir','edu'].includes(v.track))d.track=v.track;
- for(let i=0;i<13;i++){['','ir','edu'].forEach(k=>{const n=str(v.notes?.[k+i]);if(n)d.notes[k+i]=n});const r=v.review?.[i],x=v.ir?.[i],o=v.edu?.[i];
+ // 第 2 版重寫了商業和教育的情境，舊的作答對不上新故事，所以不帶過來。筆記、約定和其他紀錄照舊。
+ const same=v.ver===2;if(v.moved===true||!same&&[v.choice,v.edu].some(x=>x&&Object.keys(x).length))d.moved=true;
+ for(let i=0;i<13;i++){['','ir','edu'].forEach(k=>{const n=str(v.notes?.[k+i]);if(n)d.notes[k+i]=n});const r=v.review?.[i],x=v.ir?.[i],o=same?v.edu?.[i]:null;
   if(x&&int(x.g,3))d.ir[i]={g:x.g,...(int(x.m,3)?{m:x.m}:{})};
   if(typeof o==='string'&&/^[012]{3}$/.test(o)&&new Set(o).size===3)d.edu[i]=o;
-  if(int(v.choice?.[i],3))d.choice[i]=v.choice[i];
+  if(same&&int(v.choice?.[i],3))d.choice[i]=v.choice[i];
   if(r&&num(r.due)&&int(r.n,GAP.length+1))d.review[i]={n:r.n,due:r.due};else if(d.choice[i]!=null||d.edu[i]||d.ir[i])d.review[i]={n:0,due:Date.now()+DAY}}
- d.pacts=arr(v.pacts).map(p=>({...p,k:['ir','edu'].includes(p.k)?p.k:'biz'})).filter(p=>int(p.c,13)&&int(p.a,p.k==='biz'?3:2)&&num(p.due)).map(p=>({k:p.k,c:p.c,a:p.a,t:num(p.t)?p.t:p.due,due:p.due,...(str(p.res)?{res:str(p.res),end:num(p.end)?p.end:p.due}:{})}));
+ d.pacts=arr(v.pacts).map(p=>({...p,k:['ir','edu'].includes(p.k)?p.k:'biz'})).filter(p=>int(p.c,13)&&int(p.a,p.k==='biz'?5:2)&&num(p.due)).map(p=>({k:p.k,c:p.c,a:p.a,t:num(p.t)?p.t:p.due,due:p.due,...(str(p.res)?{res:str(p.res),end:num(p.end)?p.end:p.due}:{})}));
  d.cards=arr(v.cards).filter(r=>num(r.t)).map(r=>{const o={t:r.t};['q','me','you','need','gain','harm','mood','act','when','res'].forEach(k=>{if(str(r[k]))o[k]=str(r[k])});return o});
  d.virtues=arr(v.virtues).filter(x=>num(x.t)&&Array.isArray(x.s)&&x.s.length===5&&x.s.every(n=>int(n,11))).map(x=>({t:x.t,s:x.s}));
  d.big=v.big===true;return d}
@@ -32,13 +34,13 @@ function bindTools(get){bindBig($('#bg'));const r=$('#rd2');if(r)r.onclick=()=>{
   const go=()=>{if(id!==talk)return;const t=parts.shift();if(!t){hush();return}const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';if(v)u.voice=v;u.rate=.95;u.onend=go;u.onerror=()=>{if(id===talk){hush();$('#tm2').textContent='朗讀沒有成功，請再按一次。'}};speechSynthesis.speak(u)};go()}}
 const day=t=>new Date(t).toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'});
 const refs=a=>`<div class="refs">${a.map(i=>`<a href="#${T().pre}${i+1}">${CHAPTERS[i].n}篇：${CHAPTERS[i].theme}</a>`).join('')}</div>`;
-const foot=`<p class="foot">引用《孫子兵法》古籍原文，白話、守則與練習為重新撰寫。各版本用字略有不同。故事的人物與結果都是虛構，用來練習判斷。本 App 協助思考，不能取代法律、人事或醫療等專業意見。你寫的內容只存在這個瀏覽器，不會上傳。</p>`;
+const foot=`<p class="foot">引用《孫子兵法》古籍原文，白話、守則與練習為重新撰寫。各版本用字略有不同。模擬情境的公司、國家、學校與人物都是虛構，用來練習判斷。標示「真實案例」的部分依所列出處寫成，和兵法的連結是本書的解讀。本 App 協助思考，不能取代法律、人事或醫療等專業意見。你寫的內容只存在這個瀏覽器，不會上傳。</p>`;
 
 /* 三個領域：同一句兵法，三種互動 */
 const TRACKS={
-biz:{n:'商業領導',seal:'商',pre:'c',way:'做抉擇',how:'故事停在難題前，由你三選一，看後來怎麼了。',intro:'你剛接下九人小組，十三週後，新服務要上線。',m:['團隊信任','工作進度'],ends:ENDINGS,mine:'換成你的故事',eg:'例如：同仁反對新的做法，會議上沒有人說話',dq:'例如：要不要換掉現在的合作廠商',askT:'說說你現在的難題'},
+biz:{n:'商業領導',seal:'商',pre:'c',way:'做抉擇',how:'故事停在難題前，由你三選一，看後來怎麼了。',intro:'你剛接任上市公司執行長，十三個月內，要帶六千兩百人完成轉型。',m:['團隊信任','轉型進度'],ends:ENDINGS,mine:'換成你的故事',eg:'例如：董事會要求轉型，但業務主管反對新的做法',dq:'例如：要不要接受這家公司的併購提議',askT:'說說你現在的難題'},
 ir:{n:'國際關係',seal:'邦',pre:'ir',way:'讀懂對方',how:'先猜對方真正在意什麼，再決定出哪一招，看對方怎麼回應。',intro:'你是島國「藍灣」的首席談判代表，一年內要和鄰國「北嶺」簽下海域協定。',m:['雙方互信','談判籌碼'],ends:IR_ENDS,mine:'放到真實世界看',eg:'例如：兩國為了關稅僵持很久，看不懂對方的意圖',dq:'例如：模擬聯合國裡，我方要不要接受這份提案',askT:'說說你想看懂的局勢'},
-edu:{n:'教育領導',seal:'學',pre:'edu',way:'排先後',how:'三件事都該做，由你排順序，看先做哪一件會怎樣。',intro:'你是「青禾國小」的新校長，眼前是完整的一學年。',m:['教師信任','學生受益'],ends:EDU_ENDS,mine:'換成你的學校',eg:'例如：老師反對新計畫，家長也在群組抱怨',dq:'例如：下學期要不要調整放學時間',askT:'說說學校現在的難題'}};
+edu:{n:'教育領導',seal:'學',pre:'edu',way:'排先後',how:'三件事都該做，由你排順序，看先做哪一件會怎樣。',intro:'你是「青禾國中小」的新校長，三年少了四班，眼前是完整的一學年。',m:['教師信任','學生受益'],ends:EDU_ENDS,mine:'換成你的學校',eg:'例如：縣府要評估整併，家長和老師都反對',dq:'例如：要不要接受這項平板捐贈',askT:'說說學校現在的難題'}};
 const KEYS=Object.keys(TRACKS),T=()=>TRACKS[db.track],hashOf=(k,i)=>'#'+TRACKS[k].pre+(i+1),noteKey=(k,i)=>(k==='biz'?'':k)+i;
 const lesson=(k,i)=>{const c=CHAPTERS[i],x=k==='ir'?IR[i]:k==='edu'?EDU[i]:null;return x?{rule:x.rule,link:x.link,ask:x.ask,acts:x.acts,warn:x.warn||c.warn}:{rule:c.rule,link:'',ask:c.ask,acts:c.acts,warn:c.warn}};
 // 每篇的結果：t、p 是兩個指標的變化，a 是讀者的做法；還沒完成回傳 null。
@@ -66,16 +68,16 @@ function home(){
  const d=new Date(),i=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%13,c=CHAPTERS[i],n=next(),k=count(),op=openPacts(),ad=advice(),sty=db.track==='biz'?style(db.choice):null;
  main.innerHTML=`<div class="cover">${LANDSCAPE}<div class="tabbar">${tabs()}</div><div class="in"><div class="copy"><h1><span class="t1">孫子兵法</span><span class="t2">領導教戰守則</span></h1>
  <p class="intro">${T().intro}</p><p class="how">${T().how}</p>
- <div class="row">${n<0?'<a class="btn gold" href="#end">看結局</a>':`<a class="btn gold" href="${hashOf(db.track,n)}">${k?`繼續：${CHAPTERS[n].n}篇`:'翻開第一篇'}</a>`}${k?`<span class="got">已讀 ${k}／13 篇</span>`:''}</div></div>${camp(T().seal)}</div></div>
- <div class="shelf"><ol class="slips">${CHAPTERS.map((c,i)=>{const r=readIn(db.track,i);return `<li><a href="${hashOf(db.track,i)}" class="${r?'done':''}" aria-label="第${NUM[i]}篇 ${c.n}：${c.theme}${r?'，已讀':''}"><span>${c.n}</span>${r?'<i>✓</i>':''}</a></li>`}).join('')}</ol></div>
+ <div class="row">${n<0?'<a class="btn gold" href="#end">看結局</a>':`<a class="btn gold" href="${hashOf(db.track,n)}">${k?`繼續：${CHAPTERS[n].n}篇`:'翻開第一篇'}</a>`}<a class="btn alt" href="#cases">看真實案例</a>${k?`<span class="got">已讀 ${k}／13 篇</span>`:''}</div></div>${camp(T().seal)}</div></div>
+ ${db.moved?'<div class="read" id="mv"><b>情境改寫了</b><p>商業領導和教育領導換成新的情境，這兩個領域的作答會重新開始。你的筆記、約定和其他紀錄都還在。</p></div>':''}<div class="shelf"><ol class="slips">${CHAPTERS.map((c,i)=>{const r=readIn(db.track,i);return `<li><a href="${hashOf(db.track,i)}" class="${r?'done':''}" aria-label="第${NUM[i]}篇 ${c.n}：${c.theme}${r?'，已讀':''}"><span>${c.n}</span>${r?'<i>✓</i>':''}</a></li>`}).join('')}</ol></div>
  ${k?`<section><h2>目前的局面</h2>${teamView()}${sty?`<p class="lead">你常用的做法：${sty.n}。<a href="#log">看說明</a></p>`:''}</section>`:''}
  ${op.length?`<section><h2>你和自己的約定</h2><p class="lead">書裡選好的事，回到真實生活做了嗎？</p><ul class="list">${op.map(([p,i])=>pactItem(p,i)).join('')}</ul></section>`:''}
  ${dueList().length?'<section id="qz"></section>':''}
  ${ad.length?`<section><h2>接下來適合你的</h2><ul class="list">${ad.map(x=>`<li><p>${x.why}</p>${refs([x.c])}</li>`).join('')}</ul></section>`:''}
  ${askBox()}
  <section class="today"><h2>今天的守則</h2><p class="say">${lesson(db.track,i).rule}</p><p class="lead">「${c.q}」<br>${c.n}篇</p></section>
- <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
- bindTabs();bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
+ <section><h2>其他工具</h2><div class="row"><a class="btn tool" href="#cases">${icon('idea')}真實案例</a><a class="btn tool" href="#scenes">${icon('list')}情境清單</a><a class="btn tool" href="#card">${icon('card')}決策卡</a><a class="btn tool" href="#book">${icon('print')}列印手冊</a><button class="btn tool" id="bg2">${icon('big')}<span>${bigLabel()}</span></button></div></section>${GATE}${foot}`;
+ if(db.moved){delete db.moved;save()}bindTabs();bindPacts(home);bindAsk();bindBig($('#bg2'),$('#bg2 span'));if($('#qz'))quiz()}
 
 /* 溫習：隔一天、三天、七天、二十一天、六十天再問一次 */
 const dueList=()=>Object.keys(db.review).map(Number).filter(i=>read(i)&&midnight(db.review[i].due)<=midnight(Date.now())).sort((a,b)=>db.review[a].due-db.review[b].due);
@@ -116,6 +118,7 @@ function chapter(k,i){
  <div id="rest" ${open?'':'hidden'}>
  <section class="scroll"><h2 class="sr">孫子怎麼說</h2>${vquote(c.q)}<p class="q2" data-say>${c.q2}。</p></section>
  <section class="after"><p class="plain" data-say>${c.plain}</p>${l.link?`<p class="plain" data-say>${l.link}</p>`:''}<div class="rulebox"><span class="seal" aria-hidden="true">${t.seal}</span><p data-say>${l.rule}</p></div></section>
+ ${caseView(k,i)}
  <section class="warn"><h2>別用錯</h2><p data-say>${l.warn}</p></section>
  <section><h2>${t.mine}</h2><label for="note" data-say>${l.ask}</label><textarea id="note" placeholder="寫幾個字就好">${esc(db.notes[nk])}</textarea><p class="saved" id="st"></p></section>
  <section><h2>帶一件事回去做</h2><div id="pact"></div></section>
@@ -125,8 +128,12 @@ function chapter(k,i){
  STAGE[k](i,st,reveal);
  if($('#sk'))$('#sk').onclick=()=>{peek=k+i;$('#rest').hidden=false;$('#sk').remove();const h=$('#rest h2');h.tabIndex=-1;h.focus()};
  $('#note').oninput=e=>{const v=e.target.value;v.trim()?db.notes[nk]=v:delete db.notes[nk];$('#st').textContent=save()?'已存在這個瀏覽器':FAIL};
- pactForm(k,i);bindTabs(i);
+ pactForm(k,i);bindTabs(i);bindCases();
  bindTools(()=>$$('#main [data-say]').filter(e=>e.offsetParent).map(e=>e.dataset.say||e.textContent))}
+// 真實案例：先看處境和問題，按了才看後來
+const caseView=(k,i,list)=>{const c=CASES[k][i],h=list?'h2':'h3',w=list?'li':'section';return `<${w} class="case"><p class="tag">真實案例</p>${list?'':'<h2 class="sr">真實案例</h2>'}<${h}>${c.t}</${h}><p class="src">${c.w}</p><p data-say>${c.s}</p><p class="ask1" data-say>${c.q}</p><button type="button" class="btn small" data-case>看當時怎麼決定</button><div class="after2" tabindex="-1" hidden><p data-say>${c.r}</p><p data-say><b>${list?CHAPTERS[i].n+'篇的':''}本書解讀</b>${c.k}</p><p class="src">出處：${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p>${list?`<div class="refs"><a href="${hashOf(k,i)}">${CHAPTERS[i].n}篇：${lesson(k,i).rule}</a></div>`:''}</div></${w}>`};
+const bindCases=()=>$$('[data-case]').forEach(b=>b.onclick=()=>{const d=b.nextElementSibling;d.hidden=false;b.hidden=true;d.focus({preventScroll:true})});
+function cases(){const t=T();main.innerHTML=`<div class="tabbar">${tabs()}</div><section><h1>${t.n}：十三個真實案例</h1><p class="lead">先讀處境，自己判斷，再看當時怎麼決定。每個案例都附出處，多數是英文。</p><ul class="list">${CHAPTERS.map((_,i)=>caseView(db.track,i,1)).join('')}</ul></section>${foot}`;bindCases();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();cases();$(`.tracks [data-track=${db.track}]`).focus()})}
 const delta=o=>`<p class="delta">${[[T().m[0],o.t],[T().m[1],o.p]].map(([l,n])=>`<span class="${n<0?'dn':n?'up':''}">${l}${n>0?'上升':n<0?(n<-1?'大幅下降':'下降'):'不變'}</span>`).join('')}</p>${teamView()}`;
 const picks=(name,arr,sel)=>arr.map((a,j)=>`<label><input type="radio" name="${name}" value="${j}" ${sel===j?'checked':''}><span data-say>${a}</span></label>`).join('');
 const STAGE={
@@ -155,7 +162,7 @@ edu(i,st,reveal){const b=$('#stage'),v=db.edu[i];
 };
 function pactForm(k,i){const b=$('#pact'),acts=lesson(k,i).acts,cur=db.pacts.find(p=>p.k===k&&p.c===i&&!p.res);
  if(cur){b.innerHTML=`<div class="read"><b>已約定</b><p>${acts[cur.a]}</p><p>${day(cur.due)}前。到時候打開首頁，會問你做到了沒。</p></div><button class="link" id="un">取消這個約定</button>`;$('#un').onclick=()=>{db.pacts.splice(db.pacts.indexOf(cur),1);save();pactForm(k,i);say('已取消')};return}
- b.innerHTML=`<form id="pf"><fieldset class="pick"><legend>選一件你做得到的</legend>${acts.map((a,j)=>`<label><input type="radio" name="a" value="${j}"><span>${a}</span></label>`).join('')}</fieldset><fieldset><legend>什麼時候以前？</legend><div class="opts">${Object.keys(WHEN).map((w,j)=>`<label><input type="radio" name="w" value="${w}" ${j==1?'checked':''}><span>${w}</span></label>`).join('')}</div></fieldset><p class="err" id="perr" role="alert"></p><button class="btn">和自己約定</button></form>`;
+ b.innerHTML=`<form id="pf"><fieldset class="pick"><legend>選一件你做得到的</legend>${(acts.length>3?[3,4,0]:acts.map((_,j)=>j)).map(j=>`<label><input type="radio" name="a" value="${j}"><span>${acts[j]}</span></label>`).join('')}</fieldset><fieldset><legend>什麼時候以前？</legend><div class="opts">${Object.keys(WHEN).map((w,j)=>`<label><input type="radio" name="w" value="${w}" ${j==1?'checked':''}><span>${w}</span></label>`).join('')}</div></fieldset><p class="err" id="perr" role="alert"></p><button class="btn">和自己約定</button></form>`;
  $('#pf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(f.get('a')==null){$('#perr').textContent='先選一件事。';$('[name=a]').focus();return}
   db.pacts.unshift({k,c:i,a:+f.get('a'),t:Date.now(),due:Date.now()+WHEN[f.get('w')]*864e5});const ok=save();pactForm(k,i);say(ok?'約定好了':FAIL)}}
 function end(){const n=next(),v=team(),k=db.track,rest=KEYS.filter(x=>x!==k);
@@ -238,10 +245,10 @@ function log(){const n=KEYS.flatMap(k=>CHAPTERS.map((_,i)=>[k,i])).filter(([k,i]
   $('#clr').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次，全部刪除';return}db={...EMPTY(),track:db.track,big:db.big};save();log();say('已全部刪除')}}}
 function text(){return ['孫子兵法領導教戰守則：我的紀錄',...db.pacts.map(p=>`\n【約定】${TRACKS[p.k].n} ${CHAPTERS[p.c].n}篇：${lesson(p.k,p.c).acts[p.a]}\n${p.res||'進行中'}`),...db.cards.map(r=>[`\n【決策卡】${day(r.t)}\n${r.q}`,...rows(r).map(([a,b])=>`${a}：${b||'未填'}`),`結果：${r.res||'未填'}`].join('\n')),...db.virtues.map(v=>`\n【五德】${day(v.t)} `+v.s.map((x,i)=>VIRTUES[i].k+x).join('、')),...KEYS.flatMap(k=>CHAPTERS.map((c,i)=>db.notes[noteKey(k,i)]?`\n【${TRACKS[k].n} ${c.n}篇】${lesson(k,i).ask}\n${db.notes[noteKey(k,i)]}`:'')).filter(Boolean)].join('\n')}
 
-function book(){main.innerHTML=`<section class="book"><h1>孫子兵法 ${T().n}手冊</h1><div class="noprint" style="margin:18px 0 24px"><div class="tabbar">${tabs()}</div><div class="row"><button class="btn" id="pr">列印或存成 PDF</button></div></div>${CHAPTERS.map((c,i)=>{const l=lesson(db.track,i);return `<article><h2>${NUM[i]}、${l.rule}<small>${c.n}篇</small></h2><p>「${c.q}。」「${c.q2}。」</p><p>${c.plain}${l.link}</p><ul>${l.acts.map(a=>`<li>${a}</li>`).join('')}</ul><p><b>別用錯：</b>${l.warn}</p></article>`}).join('')}</section>${foot}`;$('#pr').onclick=()=>print();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();book();$(`.tracks [data-track=${db.track}]`).focus()})}
+function book(){main.innerHTML=`<section class="book"><h1>孫子兵法 ${T().n}手冊</h1><div class="noprint" style="margin:18px 0 24px"><div class="tabbar">${tabs()}</div><div class="row"><button class="btn" id="pr">列印或存成 PDF</button></div></div>${CHAPTERS.map((c,i)=>{const l=lesson(db.track,i);return `<article><h2>${NUM[i]}、${l.rule}<small>${c.n}篇</small></h2><p>「${c.q}。」「${c.q2}。」</p><p>${c.plain}${l.link}</p><ul>${l.acts.map(a=>`<li>${a}</li>`).join('')}</ul><p><b>別用錯：</b>${l.warn}</p><p><b>真實案例，${CASES[db.track][i].t}：</b>${CASES[db.track][i].r}${CASES[db.track][i].k}<br><small>出處：${CASES[db.track][i].src.map(x=>x[0]).join('、')}</small></p></article>`}).join('')}</section>${foot}`;$('#pr').onclick=()=>print();$$('.tracks button').forEach(b=>b.onclick=()=>{setTrack(b.dataset.track);save();book();$(`.tracks [data-track=${db.track}]`).focus()})}
 
 function top_(){scrollTo(0,0);main.focus({preventScroll:true})}
-const PAGES={home,scenes,card,virtues,log,book,end};
+const PAGES={home,cases,scenes,card,virtues,log,book,end};
 function route(first){clearInterval(timer);hush();peek='';const h=location.hash.slice(1),m=h.match(/^(c|ir|edu)(\d+)$/),i=m?m[2]-1:-1,k=m&&KEYS.find(x=>TRACKS[x].pre===m[1]);
  const name=CHAPTERS[i]||h==='end'?'home':PAGES[h]?h:'home';
  CHAPTERS[i]?chapter(k,i):h==='end'?end():PAGES[name]();
